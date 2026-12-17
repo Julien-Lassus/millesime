@@ -96,7 +96,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **PR #15** : CI macOS sur `macos-15-intel` (les runners ARM annulaient le job), setup-uv v7.
 - **PR #17** : écart-type minimal de 2,5 jours pour la canicule (Muscadet 2026 : 23, moyenne 45).
 - **PR #19** : sur la carte, les colonnes 3D sont remplacées par des « rosaces de saison » en SVG
-  (six mois, écart de la maximale à la normale). 54 tests.
+  (six mois, écart de la maximale à la normale), agrandies et clarifiées en PR #20. 54 tests.
 - Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
   un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
 - **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
