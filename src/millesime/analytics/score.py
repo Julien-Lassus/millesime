@@ -11,8 +11,9 @@ Logique viticole :
 - vendanges : un septembre sec limite la pourriture et la dilution → bonus ;
 - pluie de saison : une saison humide augmente la pression des maladies (mildiou) ;
 - gel de printemps : détruit les bourgeons, perte de volume et d'homogénéité ;
-- sécheresse : seul un déficit hydrique extrême (au-delà de -1,5 σ) est pénalisé,
-  un stress modéré étant plutôt favorable à la qualité des rouges.
+- eau : un déficit hydrique modéré est favorable à la qualité des rouges (van Leeuwen
+  et al., 2009) → bonus jusqu'à 1,5 σ de déficit ; au-delà, la sécheresse retire
+  progressivement ce bonus puis devient une pénalité.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ PARAMS = {
     "poids_vendanges": 0.8,
     "poids_pluie_saison": 0.3,
     "poids_gel_par_jour": 0.4,
+    "poids_stress_modere": 0.5,
     "seuil_secheresse": 1.5,
     "poids_secheresse": 0.5,
     "echelle": 12.0,  # 1 point de score brut = 12 points sur 100
@@ -59,9 +61,10 @@ def score_components(df: pd.DataFrame, p: dict[str, float] = PARAMS) -> pd.DataF
     vendanges = -p["poids_vendanges"] * np.clip(_z(df, "pluie_vendanges"), -1.5, 3.0)
     pluie_saison = -p["poids_pluie_saison"] * np.clip(_z(df, "pluie_saison"), -2.0, 3.0)
     gel = -p["poids_gel_par_jour"] * np.minimum(df["jours_gel"].to_numpy(dtype=float), 5.0)
-    secheresse = -p["poids_secheresse"] * np.maximum(
-        0.0, -_z(df, "bilan_hydrique") - p["seuil_secheresse"]
-    )
+    deficit = -_z(df, "bilan_hydrique")  # positif quand la saison manque d'eau
+    secheresse = p["poids_stress_modere"] * np.clip(deficit, 0.0, p["seuil_secheresse"]) - p[
+        "poids_secheresse"
+    ] * np.maximum(0.0, deficit - p["seuil_secheresse"])
     return pd.DataFrame(
         {
             "chaleur": chaleur,

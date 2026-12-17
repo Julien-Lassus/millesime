@@ -117,6 +117,7 @@ COMPOSANTE_PHRASES = {
     ("pluie_saison", True): "une saison sèche apporte",
     ("pluie_saison", False): "une saison pluvieuse coûte",
     ("gel", False): "le gel de printemps coûte",
+    ("secheresse", True): "un été sec, qui concentre les raisins, apporte",
     ("secheresse", False): "la sécheresse extrême coûte",
 }
 

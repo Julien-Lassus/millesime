@@ -33,7 +33,7 @@ COMPOSANTES_LIBELLES = {
     "vendanges": "Pluie aux vendanges",
     "pluie_saison": "Pluie de la saison",
     "gel": "Gel de printemps",
-    "secheresse": "Sécheresse extrême",
+    "secheresse": "Déficit en eau",
 }
 
 
