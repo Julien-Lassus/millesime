@@ -1,9 +1,9 @@
 /* Millésime : « Le vignoble en relief », carte animée (MapLibre GL JS, servi localement).
-   Chaque appellation est une « rosace de saison » : six pétales d'avril à septembre, dont la
-   longueur et la couleur disent l'écart de température du mois à la normale. Les rosaces sont
-   dessinées en SVG au-dessus de la carte et s'écartent quand les vignobles se touchent.
-   Fond de carte et relief sans clé d'API : OpenFreeMap (OpenStreetMap) et AWS Terrain Tiles.
-   Sans connexion, la carte se contente des contours des régions servis par l'application. */
+   Chaque appellation est une « rosace de saison » : six pétales d'avril à septembre, posés sur le
+   cercle de la normale. Ils sortent du cercle quand le mois a été plus chaud, ils rentrent quand
+   il a été plus froid ; le centre donne la moyenne. Les rosaces sont en SVG au-dessus de la carte
+   et s'écartent quand les vignobles se touchent.
+*/
 (function () {
   "use strict";
 
@@ -178,12 +178,12 @@
     const leader = make("line", {}, leaders);
     const anchor = make("circle", { r: 2.2 }, leaders);
     const g = make("g", { class: "rose", tabindex: "0", role: "button" }, roses);
-    const disc = make("circle", { class: "rose-paper" }, g);
-    const petals = MOIS.map(() => make("path", { class: "rose-petal" }, g));
-    const halo = make("circle", { class: "rose-halo" }, g);
-    const normal = make("circle", { class: "rose-normal" }, g);
-    const score = make("circle", { class: "rose-score" }, g);
-    const value = make("text", { class: "rose-value" }, g);
+    const body = make("g", { class: "rose-body" }, g); // grossit au survol
+    const disc = make("circle", { class: "rose-paper" }, body);
+    const petals = MOIS.map(() => make("path", { class: "rose-petal" }, body));
+    const normal = make("circle", { class: "rose-normal" }, body);
+    const score = make("circle", { class: "rose-score" }, body);
+    const value = make("text", { class: "rose-value" }, body);
     const label = make("text", { class: "rose-label" }, names); // au-dessus de toutes les rosaces
     label.textContent = r.nom;
     g.addEventListener("click", () => select(i));
@@ -192,26 +192,58 @@
     });
     ["pointerenter", "focus"].forEach((ev) => g.addEventListener(ev, () => hover(i)));
     ["pointerleave", "blur"].forEach((ev) => g.addEventListener(ev, () => hover(null)));
-    return { g, leader, anchor, disc, petals, halo, normal, score, value, label, x: 0, y: 0 };
+    return { g, leader, anchor, disc, petals, normal, score, value, label, x: 0, y: 0 };
   });
+
+  function drawKey() {
+    const key = document.querySelector(".rose-key");
+    if (!key) return;
+    const R = 30;
+    make("circle", { class: "rose-paper", r: R + 2 }, key);
+    [-1.5, 0.6, 1.8, 3.6, 2.2, -3].forEach((a, m) => {
+      make("path", { class: `rose-petal p${teinte(a)}`, d: petal(m, a, R) }, key);
+      const angle = ((m * 60 - 60) * Math.PI) / 180;
+      const letter = make("text", { x: (R + 9) * Math.cos(angle), y: (R + 9) * Math.sin(angle) }, key);
+      letter.textContent = MOIS[m][0].toUpperCase();
+    });
+    make("circle", { class: "rose-normal", r: NORMALE * R }, key);
+  }
 
   const rayon = () => {
     const mobile = ui.canvas.clientWidth < 640;
-    const base = mobile ? 11 : 15;
-    return Math.max(mobile ? base : base - 3, Math.min(base * 2, base + (map.getZoom() - 5.5) * 6));
+    const base = mobile ? 14 : 29;
+    return Math.max(mobile ? base : base - 3, Math.min(base * 1.4, base + (map.getZoom() - 5.5) * 6));
   };
   const xy = (radius, angle) => `${(radius * Math.cos(angle)).toFixed(1)} ${(radius * Math.sin(angle)).toFixed(1)}`;
 
-  // Un pétale par mois, avril en haut puis sens horaire : cœur vide, bout arrondi
-  function petal(month, radius, R) {
+  // Géométrie d'une rosace de rayon R : moyenne au centre (HUB), normale (NORMALE), bord (R)
+  const HUB = 0.42;
+  const NORMALE = 0.74;
+  const ECART_MAX = 4; // °C : au-delà, le pétale touche le bord
+
+  // Un pétale part du centre et s'arrête à la valeur du mois : avant le cercle s'il a fait froid,
+  // au-delà s'il a fait chaud. Avril en haut.
+  function petal(month, a, R) {
     const rad = (deg) => (deg * Math.PI) / 180;
-    const mid = month * 60 - 60;
-    const core = R * 0.24;
-    const tip = Math.max(radius, core + 1.5);
-    return `M${xy(core, rad(mid - 22))}L${xy(tip * 0.88, rad(mid - 23))}`
-      + `Q${xy(tip * 1.16, rad(mid))} ${xy(tip * 0.88, rad(mid + 23))}`
-      + `L${xy(core, rad(mid + 22))}A${core} ${core} 0 0 0 ${xy(core, rad(mid - 22))}Z`;
+    const k = Math.max(-1, Math.min(1, a / ECART_MAX));
+    const inner = HUB * R;
+    const outer = (NORMALE + k * (k > 0 ? 1 - NORMALE : 0.22)) * R;
+    const a0 = rad(month * 60 - 90 + 2);
+    const a1 = rad(month * 60 - 30 - 2);
+    return `M${xy(inner, a0)}L${xy(outer, a0)}A${outer} ${outer} 0 0 1 ${xy(outer, a1)}`
+      + `L${xy(inner, a1)}A${inner} ${inner} 0 0 0 ${xy(inner, a0)}Z`;
   }
+
+  // Trois intensités par côté : les teintes les plus pâles ne se voient pas sur une carte
+  const teinte = (a) => {
+    const force = Math.abs(a) < 1.2 ? 2 : Math.abs(a) < 2.6 ? 3 : 4;
+    return a < 0 ? `m${force}` : String(force);
+  };
+
+  const moyenne = (values) => {
+    const known = values.filter((v) => v !== null);
+    return known.length ? known.reduce((s, v) => s + v, 0) / known.length : null;
+  };
 
   function draw(i, R) {
     const q = glyphs[i];
@@ -221,20 +253,23 @@
       const p = q.petals[m];
       p.style.display = chaleur && a !== null ? "" : "none";
       if (a === null) return;
-      // Normale = rayon R ; chaque degré d'écart ajoute ou retire 12 % du rayon
-      const radius = Math.max(0.35, Math.min(1.8, 1 + a * 0.12)) * R;
-      p.setAttribute("d", petal(m, radius, R));
-      const step = Math.max(-4, Math.min(4, Math.round(a / 1.5)));
-      p.setAttribute("class", `rose-petal p${step < 0 ? `m${-step}` : step}`);
+      p.setAttribute("d", petal(m, a, R));
+      p.setAttribute("class", `rose-petal p${teinte(a)}`);
     });
-    q.disc.setAttribute("r", R * 1.08);
-    q.normal.setAttribute("r", R);
-    q.halo.setAttribute("r", R);
-    q.halo.style.display = q.normal.style.display = chaleur ? "" : "none";
-    q.score.style.display = q.value.style.display = chaleur || s === null ? "none" : "";
+    q.disc.setAttribute("r", R + 2);
+    q.disc.style.display = chaleur ? "" : "none";
+    q.normal.setAttribute("r", NORMALE * R);
+    q.normal.style.display = chaleur ? "" : "none";
+    q.score.style.display = chaleur || s === null ? "none" : "";
+    const mean = moyenne(state.current[i]);
+    q.value.setAttribute("class", "rose-value");
+    q.value.style.fontSize = `${Math.max(10, Math.min(15, R * 0.37)).toFixed(1)}px`;
+    // Sur les petites rosaces, la moyenne au centre serait illisible
+    q.value.style.display = (chaleur ? mean !== null && R >= 22 : s !== null) ? "" : "none";
+    if (chaleur && mean !== null) q.value.textContent = nfEcart.format(mean);
     if (!chaleur && s !== null) {
       const rank = verdictOf(s)[2];
-      q.score.setAttribute("r", R * 1.05);
+      q.score.setAttribute("r", R * 0.72);
       q.score.setAttribute("class", `rose-score s${rank}`);
       q.value.setAttribute("class", `rose-value s${rank}`);
       q.value.textContent = String(s);
@@ -255,7 +290,7 @@
     const R = rayon();
     const anchors = rows.map((r) => map.project([r.lon, r.lat]));
     const pos = anchors.map((p) => ({ x: p.x, y: p.y }));
-    const min = R * 2.9;
+    const min = R * 2 + 8;
     for (let pass = 0; pass < 90; pass++) {
       let moved = false;
       for (let i = 0; i < pos.length; i++) {
@@ -291,7 +326,7 @@
 
   // Chaque nom essaie quatre places autour de sa rosace ; sans place libre, il attend le survol
   function placeLabels(R) {
-    const d = R * 1.5;
+    const d = R + 3;
     const boxes = glyphs.map((q) => ({ x0: q.x - d, x1: q.x + d, y0: q.y - d, y1: q.y + d }));
     const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
     glyphs.forEach((q, i) => {
@@ -404,15 +439,29 @@
       const list = document.createElement("span");
       list.className = "rose-months";
       monthsOf(i, state.idx).forEach((a, m) => {
-        const item = document.createElement("span");
-        item.textContent = `${MOIS[m]} ${a === null ? "—" : `${nfEcart.format(a)} °C`}`;
-        list.append(item);
+        const name = document.createElement("span");
+        name.textContent = MOIS[m];
+        const track = document.createElement("span");
+        track.className = "rose-track";
+        if (a !== null) {
+          const bar = document.createElement("span");
+          const width = Math.min(1, Math.abs(a) / 6) * 50;
+          bar.className = `rose-bar d${teinte(a)}`;
+          bar.style.width = `${width}%`;
+          bar.style.left = `${a < 0 ? 50 - width : 50}%`;
+          track.append(bar);
+        }
+        const amount = document.createElement("span");
+        amount.textContent = a === null ? "—" : `${nfEcart.format(a)} °C`;
+        list.append(name, track, amount);
       });
       ui.tooltip.append(list);
     }
     ui.tooltip.hidden = false;
-    const x = Math.min(q.x + 30, ui.canvas.clientWidth - ui.tooltip.offsetWidth - 8);
-    const y = Math.max(8, Math.min(q.y - 20, ui.canvas.clientHeight - ui.tooltip.offsetHeight - 8));
+    const gap = rayon() * 1.3 + 10;
+    const width = ui.tooltip.offsetWidth;
+    const x = q.x + gap + width < ui.canvas.clientWidth - 8 ? q.x + gap : q.x - gap - width;
+    const y = Math.max(8, Math.min(q.y - 30, ui.canvas.clientHeight - ui.tooltip.offsetHeight - 8));
     ui.tooltip.style.transform = `translate(${Math.max(8, x)}px, ${y}px)`;
   }
 
@@ -490,6 +539,7 @@
       /* relief indisponible : carte à plat */
     }
     ui.canvas.append(overlay);
+    drawKey();
     state.current = rows.map(() => MOIS.map(() => -4)); // pétales repliés avant l'ouverture
     map.on("render", render);
     render();
