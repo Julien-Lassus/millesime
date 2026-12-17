@@ -128,15 +128,16 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 La carte 3D :
 
-- **Une colonne par appellation.** Sa hauteur suit la chaleur de la saison (indice de Huglin), sa
-  couleur l'écart à la normale ; un bouton bascule sur le score du millésime.
+- **Une rosace par appellation.** Six pétales, d'avril à septembre : leur longueur et leur couleur
+  donnent l'écart de la température maximale du mois à la normale 1991-2020, le cercle marquant la
+  normale. Un bouton bascule sur le score du millésime.
 - **Lecture de 1950 à aujourd'hui.** On voit le vignoble passer du bleu au rouge ; la frise permet
   aussi de choisir une année.
-- **Clic sur une colonne** : la caméra vole jusqu'à l'appellation et un panneau donne Huglin, score
+- **Clic sur une rosace** : la caméra vole jusqu'à l'appellation et un panneau donne Huglin, score
   et lien vers la fiche. `Échap` ou « Vue d'ensemble » ramène à la France entière.
 - Le fond (OpenFreeMap, données OpenStreetMap) et le relief (AWS Terrain Tiles) sont chargés en
   ligne, **sans clé**. Hors connexion, la carte garde les contours des régions, servis par
-  l'application, et les colonnes 3D.
+  l'application, et les rosaces.
 
 API JSON :
 
@@ -213,8 +214,8 @@ Choix techniques :
   MapLibre GL, Bodoni Moda, Hanken Grotesk, contours de la France. Seuls le fond de carte et le
   relief de la carte 3D viennent d'internet, avec un repli local si ces services sont injoignables.
 - **MapLibre GL 5.x** plutôt que la 6.x : la 6 n'est distribuée qu'en modules ES avec un worker
-  séparé, plus fragile à servir sans outil de build. Les colonnes sont animées par état d'entité
-  (`setFeatureState`), sans recalcul de géométrie.
+  séparé, plus fragile à servir sans outil de build. Les rosaces sont en SVG au-dessus de la
+  carte : elles restent nettes, accessibles au clavier et s'écartent quand les vignobles se touchent.
 - **Le Bash récupère, le Python calcule** : `data_getter.sh` ne fait que des appels `curl` et
   écrit des fichiers bruts ; tout le calcul est en Python et testé.
 

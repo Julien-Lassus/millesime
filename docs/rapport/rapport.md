@@ -74,8 +74,9 @@ un incrément à la fois.
 ![La page d'accueil : le millésime de l'année en une phrase](../img/accueil.png){width=100%}
 
 La page d'accueil répond d'abord en une phrase : ce que la saison a d'exceptionnel et à quelle
-année elle ressemble. Une carte en relief place ensuite une colonne par appellation, dont la
-hauteur suit la chaleur de la saison. Elle permet de rejouer les saisons passées.
+année elle ressemble. Une carte en relief place ensuite une rosace par appellation, dont les six
+pétales disent, mois par mois, l'écart de température à la normale. Elle permet de rejouer les
+saisons passées.
 
 ![La carte en relief](../img/carte.png){width=100%}
 
