@@ -218,7 +218,7 @@ référencement sur l'accueil, la fiche et la page Méthode.
 | Pluie d'avril à septembre (mm) | 407 | 323 | **254** |
 | Pluie de septembre (mm) | 73 | 55 | **19** |
 | Bilan hydrique juin-août (mm) | -222 | -311 | **-404** |
-| Score Millésime | 45 | 50 | 41 |
+| Score Millésime | 45 | 50 | 45 |
 
 2003 reste le repère le plus proche, mais 2026 va plus loin sur chaque indicateur : plus chaud,
 plus caniculaire et plus sec. Les 21 appellations y battent leur record de chaleur de la période
@@ -226,9 +226,9 @@ plus caniculaire et plus sec. Les 21 appellations y battent leur record de chale
 
 Pour Claire, la lecture est la suivante :
 
-- **À déguster en priorité** : Bandol (67), Alsace (59) et Châteauneuf-du-Pape (59).
-- **Prudence** : onze appellations sont « Moyen » et six « Difficile ». Le Muscadet obtient 0 et
-  Pauillac 27, à cause surtout de la canicule.
+- **À déguster en priorité** : Bandol (67) et Champagne (66), puis Alsace et Châteauneuf-du-Pape (59).
+- **Prudence** : douze appellations sont « Moyen » et cinq « Difficile ». Le Muscadet obtient 23
+  et Pauillac 30, à cause surtout de la canicule.
 - **Attention à la confiance** : la validation ne porte que sur les rouges de Bordeaux et de
   Bourgogne, et elle n'est concluante qu'à Bordeaux. Pour les autres vignobles, et pour les blancs,
   le score est une description de la saison, pas une prévision de qualité.
@@ -237,10 +237,9 @@ Pour Claire, la lecture est la suivante :
 
 - **La météo seule** : ni sols, ni cépages, ni choix du vigneron, ni maladies observées.
 - **Un point par appellation** et une maille de 11 à 25 km.
-- **Saisons hors normes** : quand un événement est presque absent de la normale (les jours à 35 °C
-  près de l'Atlantique), son écart en écarts-types devient très grand. Le score du Muscadet en
-  2026, 0 sur 100, dit « très loin de l'habitude », pas « vin sans valeur ». La pénalité de
-  canicule devrait être plafonnée après examen sur d'autres années.
+- **Événements rares** : là où les jours à 35 °C sont presque absents de la normale, l'écart en
+  écarts-types explosait (Muscadet 2026 : 0 sur 100). Un écart-type minimal de 2,5 jours, la
+  médiane des 21 appellations, borne désormais cet effet. Ce seuil reste un choix.
 - **Formule réglée à la main**, validée sur un petit échantillon et un seul guide.
 - **Suites possibles** : plusieurs points par appellation, dates de vendanges observées, plusieurs
   guides de référence, déploiement sur un serveur avec mise à jour quotidienne pendant la saison.
