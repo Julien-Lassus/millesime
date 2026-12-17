@@ -301,17 +301,18 @@ html { overflow-x: clip; }
 /* Rosaces de saison */
 .rose-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
 .rose { pointer-events: auto; cursor: pointer; outline: none; }
-.rose-paper { fill: var(--surface); fill-opacity: 0.7; }
-.rose-petal { stroke: var(--surface); stroke-width: 0.8; stroke-linejoin: round; }
+.rose-paper { fill: var(--surface); filter: drop-shadow(0 2px 5px rgba(42, 22, 34, 0.28)); }
+.rose-body { transition: transform 0.16s ease-out; }
+.rose.is-hovered .rose-body, .rose:focus-visible .rose-body { transform: scale(1.25); }
+.rose-petal { stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; }
 .pm4 { fill: var(--d-m4); } .pm3 { fill: var(--d-m3); } .pm2 { fill: var(--d-m2); } .pm1 { fill: var(--d-m1); } .p0 { fill: var(--d-0); } .p1 { fill: var(--d-1); } .p2 { fill: var(--d-2); } .p3 { fill: var(--d-3); } .p4 { fill: var(--d-4); } 
-.rose-halo { fill: none; stroke: var(--surface); stroke-width: 2.6; }
-.rose-normal { fill: none; stroke: var(--ink); stroke-width: 1; }
-.rose:hover .rose-normal, .rose:focus-visible .rose-normal, .rose.is-selected .rose-normal { stroke-width: 2.2; }
+.rose-normal { fill: none; stroke: var(--ink); stroke-width: 0.9; stroke-dasharray: 3 2; opacity: 0.8; }
+.rose.is-selected .rose-paper, .rose:focus-visible .rose-paper { stroke: var(--ink); stroke-width: 2; }
 .rose-score { stroke: var(--surface); stroke-width: 2; }
 .rose-score.s1 { fill: var(--score-1); } .rose-score.s2 { fill: var(--score-2); }
 .rose-score.s3 { fill: var(--score-3); } .rose-score.s4 { fill: var(--score-4); }
 .rose.is-selected .rose-score, .rose:focus-visible .rose-score { stroke: var(--ink); }
-.rose-value { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.rose-value { font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); font-variant-numeric: tabular-nums; }
 .rose-value.s3, .rose-value.s4 { fill: var(--paper); }
 .rose-label {
   display: none; font-family: var(--font-display); font-size: 12.5px; dominant-baseline: central;
@@ -320,9 +321,15 @@ html { overflow-x: clip; }
 .rose-label.is-labelled, .rose-label.is-hovered, .rose-label.is-selected { display: block; }
 .rose-leaders line { stroke: var(--ink); stroke-width: 0.7; opacity: 0.55; }
 .rose-leaders circle { fill: var(--ink); }
-.rose-months { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
-.rose-key { width: 76px; height: 52px; flex: none; }
-.rose-key text { font-size: 9px; fill: var(--ink-2); }
+.rose-months { display: grid; grid-template-columns: auto 90px auto; gap: 1px 10px; align-items: center; margin-top: 6px; line-height: 1.35; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.rose-months > :nth-child(3n) { text-align: right; }
+.rose-track { position: relative; height: 10px; }
+.rose-track::before { content: ""; position: absolute; left: 50%; top: -2px; bottom: -2px; width: 1px; background: var(--axis); }
+.rose-bar { position: absolute; top: 0; bottom: 0; border-radius: 2px; }
+.rose-bar.dm4 { background: var(--d-m4); } .rose-bar.dm3 { background: var(--d-m3); } .rose-bar.dm2 { background: var(--d-m2); } .rose-bar.d2 { background: var(--d-2); } .rose-bar.d3 { background: var(--d-3); } .rose-bar.d4 { background: var(--d-4); } 
+.rose-key { width: 96px; height: 96px; flex: none; }
+.rose-key text { font-size: 9.5px; fill: var(--ink-2); text-anchor: middle; dominant-baseline: central; }
+.rose-key .rose-paper { filter: none; }
 .map-legend-text { display: flex; flex-direction: column; gap: 2px; }
 .map-legend-text .scale { margin: 0; white-space: nowrap; }
 .map-legend-text .scale-steps li { width: 16px; }
@@ -546,4 +553,14 @@ main > .cave { margin-top: 48px; }
   .cal-row { grid-template-columns: minmax(0, 1fr); gap: 2px; margin-bottom: 6px; }
   .cal-days { gap: 1px; }
   .data-table .num { padding-right: 10px; }
+}
+
+/* Légende des rosaces sur petit écran : elle passe à gauche des boutons de zoom */
+@media (max-width: 640px) {
+  .map-legend-heat { max-width: calc(100vw - 92px); gap: 6px; }
+  .rose-key { width: 62px; height: 62px; }
+  .map-legend-text { min-width: 0; font-size: 12px; line-height: 1.35; }
+  .map-legend-text .scale { gap: 4px; }
+  .map-legend-text .scale-steps { gap: 1px; }
+  .map-legend-text .scale-steps li { width: 9px; }
 }
