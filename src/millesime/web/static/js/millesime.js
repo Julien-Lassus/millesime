@@ -140,63 +140,6 @@
     return { chart, after: frame };
   }
 
-  // --- Carte des verdicts (accueil) -----------------------------------------------------
-  let geoPromise = null;
-  function loadGeo() {
-    geoPromise = geoPromise || fetch("/static/vendor/france-regions.json")
-      .then((r) => r.json())
-      .then((geo) => echarts.registerMap("france", geo));
-    return geoPromise;
-  }
-
-  function renderMap(el, ranking) {
-    const chart = echarts.init(el, null, { renderer: "canvas" });
-    const rank = { "Difficile": 1, "Moyen": 2, "Bon": 3, "Grand potentiel": 4 };
-    loadGeo().then(() => {
-      chart.setOption({
-        animation: false,
-        tooltip: {
-          ...tooltipStyle(),
-          trigger: "item",
-          formatter: (p) => {
-            if (!p.data || !p.data.r) return "";
-            const r = p.data.r;
-            return `<strong style="font-size:15px">${r.score}</strong> sur 100<br>${esc(r.nom)}, ${esc(r.verdict)}`;
-          },
-        },
-        geo: {
-          map: "france",
-          silent: true,
-          roam: false,
-          boundingCoords: [[-5.3, 51.2], [9.7, 42.2]],
-          itemStyle: { areaColor: css("--surface"), borderColor: css("--axis"), borderWidth: 0.8 },
-          emphasis: { disabled: true },
-          left: 0, right: 0, top: 0, bottom: 0,
-        },
-        series: [{
-          type: "scatter",
-          coordinateSystem: "geo",
-          symbolSize: 13,
-          data: ranking.map((r) => ({
-            name: r.nom,
-            value: [r.lon, r.lat, r.score],
-            r,
-            itemStyle: {
-              color: css(`--score-${rank[r.verdict]}`),
-              borderColor: css("--surface"),
-              borderWidth: 2,
-            },
-          })),
-          emphasis: { scale: 1.4 },
-        }],
-      });
-    });
-    chart.on("click", (p) => {
-      if (p.data && p.data.r) go(`/appellation/${encodeURIComponent(p.data.r.id)}`);
-    });
-    return { chart };
-  }
-
   // --- Chaleur cumulée (fiche appellation) ----------------------------------------------
   function renderCurve(el, data) {
     const chart = echarts.init(el, null, { renderer: "canvas" });
@@ -291,8 +234,6 @@
     if (typeof echarts === "undefined") return;
     const t = document.getElementById("tapisserie");
     if (t) charts.push(renderTapestry(t, readJSON("data-tapisserie")));
-    const m = document.getElementById("carte");
-    if (m) charts.push(renderMap(m, readJSON("data-classement")));
     const c = document.getElementById("courbe");
     if (c) charts.push(renderCurve(c, readJSON("data-courbe")));
   }
