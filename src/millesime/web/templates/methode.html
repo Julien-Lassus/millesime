@@ -72,6 +72,48 @@
     </tbody>
   </table>
 
+  <h2>Le score face aux millésimes connus</h2>
+  <p>
+    Pour vérifier que le score a du sens, on le compare aux notes sur 10 du
+    <a href="https://www.bbr.com/vintage-chart">tableau des millésimes de Berry Bros. &amp; Rudd</a>
+    pour les rouges de Bordeaux (Saint-Émilion, Pauillac, Margaux, Pessac-Léognan) et de
+    Bourgogne (Gevrey-Chambertin). Les notes des guides tiennent compte de la dégustation, pas
+    seulement de la météo : une concordance partielle est le résultat attendu.
+  </p>
+  {% if validation %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th scope="col">Région</th>
+        <th scope="col" class="num">Millésimes</th>
+        <th scope="col" class="num">Corrélation de rang</th>
+        <th scope="col" class="num">Paires bien ordonnées</th>
+        <th scope="col" class="num">Score moyen des excellents</th>
+        <th scope="col" class="num">des moyens ou faibles</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for v in validation %}
+      <tr>
+        <th scope="row">{{ v.region }} ({{ v.annees }})</th>
+        <td class="num">{{ v.n_millesimes }}</td>
+        <td class="num">{{ v.spearman | num(2) }}</td>
+        <td class="num">{% if v.paires_bien_ordonnees is not none %}{{ (v.paires_bien_ordonnees * 100) | num }} %{% else %}—{% endif %}</td>
+        <td class="num">{{ v.score_moyen_excellents | num }}</td>
+        <td class="num">{{ v.score_moyen_faibles | num }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p class="muted">
+    « Paires bien ordonnées » : parmi tous les couples formés d'un millésime noté 9 ou 10 et
+    d'un millésime noté 6 ou moins, la part où le score place bien le premier devant ; 50 %
+    correspondrait au hasard.
+  </p>
+  {% else %}
+  <p class="muted">La validation s'affichera quand l'historique 1991-2024 sera chargé.</p>
+  {% endif %}
+
   <h2>Les millésimes voisins</h2>
   <p>
     Pour une saison donnée, l'application cherche les trois saisons complètes de la même
