@@ -1,0 +1,22 @@
+id,nom,region,commune,departement,lat,lon
+saint-emilion,Saint-Émilion,Bordeaux,Saint-Émilion,33,44.8947,-0.1715
+pauillac,Pauillac,Bordeaux,Pauillac,33,45.1983,-0.755
+margaux,Margaux,Bordeaux,Margaux-Cantenac,33,45.0363,-0.6788
+pessac-leognan,Pessac-Léognan,Bordeaux,Léognan,33,44.7236,-0.6172
+sauternes,Sauternes,Bordeaux,Sauternes,33,44.5336,-0.3439
+chablis,Chablis,Bourgogne,Chablis,89,47.806,3.7932
+gevrey-chambertin,Gevrey-Chambertin,Bourgogne,Gevrey-Chambertin,21,47.2188,4.9865
+meursault,Meursault,Bourgogne,Meursault,21,46.9717,4.7749
+pouilly-fuisse,Pouilly-Fuissé,Bourgogne,Fuissé,71,46.2783,4.7445
+champagne,Champagne,Champagne,Épernay,51,49.0391,3.9282
+cote-rotie,Côte-Rôtie,Vallée du Rhône,Ampuis,69,45.5034,4.8079
+chateauneuf-du-pape,Châteauneuf-du-Pape,Vallée du Rhône,Châteauneuf-du-Pape,84,44.0602,4.8263
+sancerre,Sancerre,Loire,Sancerre,18,47.3248,2.822
+vouvray,Vouvray,Loire,Vouvray,37,47.4311,0.8044
+muscadet,Muscadet Sèvre et Maine,Loire,Vallet,44,47.1763,-1.2645
+alsace,Alsace,Alsace,Riquewihr,68,48.1793,7.2689
+morgon,Morgon,Beaujolais,Villié-Morgon,69,46.1612,4.6621
+cahors,Cahors,Sud-Ouest,Prayssac,46,44.5087,1.1863
+pic-saint-loup,Pic Saint-Loup,Languedoc,Saint-Mathieu-de-Tréviers,34,43.7679,3.8628
+bandol,Bandol,Provence,Le Castellet,83,43.2148,5.7561
+arbois,Arbois,Jura,Arbois,39,46.8876,5.773
