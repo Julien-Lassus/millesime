@@ -53,7 +53,8 @@
   </p>
   <ul>
     <li>la chaleur ajoute des points jusqu'à {{ params.optimum_chaleur | num(1) }} écart-type au-dessus de la normale, puis en retire au-delà de {{ params.seuil_exces_chaleur | num(1) }} : l'excès de chaleur, comme en 2003, bloque la maturation ;</li>
-    <li>chaque écart-type de jours de canicule au-dessus de la normale retire {{ (params.poids_canicule * params.echelle) | num(1) }} points ;</li>
+    <li>chaque écart-type de jours de canicule au-dessus de la normale retire {{ (params.poids_canicule * params.echelle) | num(1) }} points ;
+      l'écart-type est d'au moins 2,5 jours, pour qu'un vignoble habituellement épargné ne soit pas pénalisé démesurément ;</li>
     <li>un septembre plus sec que la normale ajoute des points, un septembre pluvieux en retire ({{ (params.poids_vendanges * params.echelle) | num(1) }} points par écart-type) ;</li>
     <li>une saison pluvieuse retire {{ (params.poids_pluie_saison * params.echelle) | num(1) }} points par écart-type ;</li>
     <li>chaque jour de gel de printemps retire {{ (params.poids_gel_par_jour * params.echelle) | num(1) }} points, dans la limite de 5 jours ;</li>

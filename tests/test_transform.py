@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from millesime.etl.transform import (
+    INDICATEURS,
     SEASON_DAYS,
     add_anomalies,
     compute_indicators,
@@ -105,3 +106,14 @@ def test_chaleur_cumulee_croissante(appellations):
     assert cum["jour"].iloc[-1] == SEASON_DAYS
     assert cum["huglin_cumule"].is_monotonic_increasing
     assert cum["huglin_cumule"].iloc[-1] == pytest.approx(12.5 * SEASON_DAYS * 1.04)
+
+
+def test_canicule_bornee_quand_la_normale_est_presque_nulle():
+    """Un vignoble sans canicule habituelle : 10 jours chauds = 4 écarts-types, pas l'infini."""
+    rows = [
+        {"appellation": "a", "annee": y, "complete": True, **{c: 0.0 for c in INDICATEURS}}
+        for y in range(1991, 2027)
+    ]
+    rows[-1]["jours_chauds"] = 10.0
+    out = add_anomalies(pd.DataFrame(rows))
+    assert out["z_jours_chauds"].iloc[-1] == pytest.approx(4.0)

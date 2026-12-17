@@ -81,6 +81,12 @@ def compute_indicators(daily: pd.DataFrame, appellations: pd.DataFrame) -> pd.Da
 
 MIN_REFERENCE_SEASONS = 10
 
+# Écart-type minimal, pour les événements presque absents de la normale. Sans lui, un
+# vignoble qui ne connaît presque jamais 35 °C a un écart-type proche de 0 : quelques jours
+# chauds valent alors 15 écarts-types (et aucun si l'écart-type est exactement nul).
+# 2,5 jours = écart-type médian des 21 appellations sur 1991-2020.
+ECART_TYPE_MINIMAL = {"jours_chauds": 2.5}
+
 
 def add_anomalies(ind: pd.DataFrame, start: int = 1991, end: int = 2020) -> pd.DataFrame:
     """Ajoute pour chaque indicateur sa normale, son écart-type et son écart normalisé (z).
@@ -103,7 +109,10 @@ def add_anomalies(ind: pd.DataFrame, start: int = 1991, end: int = 2020) -> pd.D
 
     for col in cols:
         mean = out["appellation"].map(means[col])
-        std = out["appellation"].map(stds[col]).replace(0, np.nan)
+        std = out["appellation"].map(stds[col])
+        if col in ECART_TYPE_MINIMAL:
+            std = std.clip(lower=ECART_TYPE_MINIMAL[col])
+        std = std.replace(0, np.nan)
         out[f"normale_{col}"] = mean
         out[f"z_{col}"] = (out[col] - mean) / std
     out["n_saisons_reference"] = out["appellation"].map(n_ref).fillna(0).astype(int)
