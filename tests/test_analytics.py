@@ -41,10 +41,15 @@ def test_septembre_pluvieux_penalise_et_sec_favorise():
     assert _score(pluie_vendanges=2.0) < 50 < _score(pluie_vendanges=-1.0)
 
 
-def test_gel_et_secheresse_extreme_penalises():
+def test_gel_penalise():
     assert _score(jours_gel=3) < 50
-    assert _score(bilan_hydrique=-1.0) == 50  # stress modéré : pas de pénalité
-    assert _score(bilan_hydrique=-3.0) < 50
+
+
+def test_deficit_hydrique_favorable_jusqu_au_seuil_puis_penalisant():
+    assert _score(bilan_hydrique=-1.0) > 50  # stress modéré : la vigne concentre
+    assert _score(bilan_hydrique=-3.0) < _score(bilan_hydrique=-1.5)
+    assert _score(bilan_hydrique=-4.0) < 50  # sécheresse extrême
+    assert _score(bilan_hydrique=1.0) == 50  # l'excès d'eau est déjà compté par la pluie
 
 
 def test_score_borne_entre_0_et_100():
