@@ -45,7 +45,7 @@
           <span>Un pétale par mois, d'avril à septembre.</span>
           <span>Il dépasse le cercle quand le mois a été plus chaud.</span>
           <span class="scale">−6 °C
-            <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+            <ol class="scale-steps">{% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
             +6 °C</span>
         </span>
       </div>
@@ -94,20 +94,19 @@
   <div class="section-head">
     <h2 id="titre-tapisserie">{{ tapisserie.annees | length }} saisons de chaleur, du nord au sud</h2>
     <p>
-      Chaque grain est une saison d'une appellation, chaque sarment une appellation. Le grain est vert
-      si la saison a été plus fraîche que la normale 1991-2020, pourpre si elle a été plus chaude, comme
-      un raisin qui mûrit. Cliquez sur un grain pour ouvrir la saison.
+      Une ligne par appellation, une case par saison. Vert : plus fraîche que la normale 1991-2020 de
+      l'appellation ; pourpre : plus chaude. Cliquez sur une case pour ouvrir la saison.
     </p>
   </div>
   <div id="tapisserie" class="chart chart-tapestry"
        role="img"
        aria-label="Écart de chaleur à la normale pour {{ resume.n_appellations }} appellations de {{ tapisserie.annees[0] }} à {{ annee }}. Les données sont téléchargeables en CSV."></div>
   <div class="scale" aria-hidden="true">
-    <span>Plus fraîche</span>
+    <span>Bien plus fraîche</span>
     <ol class="scale-steps">
-      {% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}
+      {% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}
     </ol>
-    <span>Plus chaude</span>
+    <span>Bien plus chaude</span>
   </div>
   <p class="table-link"><a href="/api/indicateurs.csv">Télécharger toutes les données (CSV)</a></p>
   <script type="application/json" id="data-tapisserie">{{ tapisserie | tojson }}</script>

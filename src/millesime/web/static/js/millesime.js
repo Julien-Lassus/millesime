@@ -20,15 +20,6 @@
   ));
   const bucket = (z) => Math.max(-4, Math.min(4, Math.round(z / 0.625)));
   const bucketColor = (b) => css(b < 0 ? `--d-m${-b}` : `--d-${b}`);
-  // Un grain de raisin : la couleur, éclaircie en haut à gauche et ombrée au bord
-  const shade = (hex, k) => `#${[1, 3, 5].map((i) => {
-    const v = parseInt(hex.slice(i, i + 2), 16);
-    return Math.round(k > 0 ? v + (255 - v) * k : v * (1 + k)).toString(16).padStart(2, "0");
-  }).join("")}`;
-  const grain = (hex) => ({
-    type: "radial", x: 0.36, y: 0.32, r: 0.72,
-    colorStops: [{ offset: 0, color: shade(hex, 0.38) }, { offset: 0.55, color: hex }, { offset: 1, color: shade(hex, -0.3) }],
-  });
   const ecart = (z) => {
     if (z === null || z === undefined) return "non disponible";
     const a = Math.abs(z);
@@ -67,7 +58,7 @@
       years.forEach((year, j) => {
         const z = row.z[j];
         if (z === null) return;
-        points.push({ value: [j, i], z, huglin: row.huglin[j], row: i, itemStyle: { color: grain(bucketColor(bucket(z))) } });
+        points.push({ value: [j, i], z, huglin: row.huglin[j], row: i, itemStyle: { color: bucketColor(bucket(z)) } });
       });
     });
     const last = years.length - 1;
@@ -109,34 +100,24 @@
         axisLabel: { ...baseText(), color: css("--ink"), fontSize: isMobile ? 10 : 12 },
       },
       series: [{
-        type: "scatter",
-        data: points,
-        symbol: "circle",
-        emphasis: { scale: 1.6 },
-        z: 3,
-      }, {
-        // Le sarment de chaque appellation, sous ses grains
+        // Cases jointives en largeur, séparées d'une ligne à l'autre : chaque appellation se lit d'un trait
         type: "custom",
-        silent: true,
-        z: 2,
-        data: rows.map((_, i) => [0, i]),
+        data: points,
         renderItem: (params, api) => {
-          const from = api.coord([0, api.value(1)]);
-          const to = api.coord([last, api.value(1)]);
-          return { type: "line", shape: { x1: from[0], y1: from[1], x2: to[0], y2: to[1] }, style: { stroke: css("--wood"), lineWidth: 1.5 } };
+          const [x, y] = api.coord([api.value(0), api.value(1)]);
+          const [w, h] = api.size([1, 1]);
+          return {
+            type: "rect",
+            shape: { x: x - w / 2, y: y - h / 2 + 2, width: w + 0.6, height: h - 4 },
+            style: { fill: api.visual("color") },
+            emphasis: { style: { stroke: css("--ink"), lineWidth: 2 } },
+          };
         },
       }],
     });
-    // La taille des grains suit la place disponible : ils se touchent comme dans une grappe
-    const sizeGrains = () => {
-      const p0 = chart.convertToPixel({ seriesIndex: 0 }, [0, 0]);
-      const p1 = chart.convertToPixel({ seriesIndex: 0 }, [1, 1]);
-      if (p0 && p1) chart.setOption({ series: [{ symbolSize: Math.max(3, Math.min((p1[0] - p0[0]) * 1.08, (p1[1] - p0[1]) * 0.86)) }] });
-    };
 
     // Cadre autour de la dernière saison (calculé en pixels après la mise en page)
     const frame = () => {
-      sizeGrains();
       const p0 = chart.convertToPixel({ seriesIndex: 0 }, [0, 0]);
       const p1 = chart.convertToPixel({ seriesIndex: 0 }, [1, 1]);
       const pl = chart.convertToPixel({ seriesIndex: 0 }, [last, rows.length - 1]);
@@ -148,8 +129,8 @@
         graphic: [{
           type: "rect",
           silent: true,
-          shape: { x: pt[0] - w / 2 - 2, y: pt[1] - h / 2 - 3, width: w + 4, height: pl[1] - pt[1] + h + 6, r: w / 2 + 2 },
-          style: { fill: "none", stroke: css("--gold"), lineWidth: 2 },
+          shape: { x: pt[0] - w / 2 - 2, y: pt[1] - h / 2 - 3, width: w + 4, height: pl[1] - pt[1] + h + 6, r: 2 },
+          style: { fill: "none", stroke: css("--ink"), lineWidth: 1.5 },
         }],
       });
     };
