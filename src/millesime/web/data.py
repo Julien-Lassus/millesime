@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 from millesime.analytics.analogues import find_analogues
+from millesime.analytics.backtest import compared_appellations, evaluate
 from millesime.analytics.score import COMPOSANTES, PARAMS, VERDICTS
 from millesime.etl import pipeline
 from millesime.etl.extract import load_appellations
@@ -117,17 +118,31 @@ class DataStore:
         return rows.iloc[0]
 
     def _reference_quality(self, app_id: str, region: str, annee: int) -> dict | None:
-        """Qualité du millésime selon une source publique (config/millesimes_reference.csv)."""
-        if self.references.empty:
+        """Note du millésime selon un guide cité (config/millesimes_reference.csv).
+
+        Les notes portent sur les vins rouges : seules les appellations de rouge de la
+        région les reçoivent (pas Sauternes ni les blancs de Bourgogne).
+        """
+        if self.references.empty or app_id not in compared_appellations():
             return None
-        refs = self.references[self.references["annee"] == annee]
-        for key, col in ((app_id, "appellation"), (region, "region")):
-            if col in refs.columns:
-                hit = refs[refs[col] == key]
-                if not hit.empty:
-                    row = hit.iloc[0]
-                    return {"qualite": row["qualite"], "source": row.get("source")}
-        return None
+        hit = self.references[
+            (self.references["region"] == region) & (self.references["annee"] == annee)
+        ]
+        if hit.empty:
+            return None
+        row = hit.iloc[0]
+        return {
+            "note": int(row["note_sur_10"]),
+            "qualite": row["qualite"],
+            "source": row["source"],
+            "url": row["url"],
+        }
+
+    def validation(self) -> list[dict]:
+        """Résultat de la validation du score sur les millésimes connus (page Méthode)."""
+        if self.references.empty:
+            return []
+        return _clean(evaluate(self.indicators, self.references).to_dict(orient="records"))
 
     def appellation_ids(self) -> list[str]:
         return self.appellations["id"].tolist()
