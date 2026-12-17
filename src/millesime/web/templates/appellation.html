@@ -8,36 +8,72 @@
   <a href="/">Classement {{ latest_year }}</a>
 </nav>
 
-<header class="fiche-head">
-  <div>
+{% set couleurs = portrait.couleurs if portrait else "Rouge" %}
+{% set blanc = couleurs.startswith("Blanc") or couleurs.startswith("Effervescent") %}
+<div class="domaine">
+  <header class="etiquette">
+    <img class="etiquette-leaf" src="/static/img/feuille.svg" alt="" width="64" height="54">
+    <p class="etiquette-region">{{ app.region }}</p>
     <h1 class="fiche-title">{{ app.nom }}</h1>
-    <p class="fiche-place">{{ app.region }}, météo relevée à {{ app.commune }} ({{ app.departement }})</p>
-  </div>
-  <form class="year-picker" method="get" action="/appellation/{{ app.id }}">
-    <label for="annee">Millésime</label>
-    <select id="annee" name="annee" data-autosubmit>
-      {% for a in annees | reverse %}
-      <option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ a }}</option>
-      {% endfor %}
-    </select>
-    <button type="submit" class="js-hide">Afficher</button>
-  </form>
-</header>
-
-<section class="verdict" aria-labelledby="titre-verdict">
-  <h2 id="titre-verdict" class="visually-hidden">Verdict {{ annee }}</h2>
-  <p class="verdict-score"><span class="verdict-figure">{{ saison.score }}</span><span class="verdict-max">sur 100</span></p>
-  <div class="verdict-text">
-    <p class="verdict-label"><span class="swatch v{{ verdict_rank[saison.verdict] }}"></span>{{ saison.verdict }}</p>
-    <p>{{ explication }}</p>
-    <p class="muted">
-      {{ rang }}<sup>{{ "er" if rang == 1 else "e" }}</sup> sur {{ n_appellations }} appellations en {{ annee }}.
-      {% if not saison.complete %}Saison en cours, données jusqu'au {{ saison.date_fin | fr_date }}.{% endif %}
-      {% if saison.reference %}Note {{ saison.reference.source }} : {{ saison.reference.note }} sur 10.{% endif %}
+    <p class="etiquette-year">{{ annee }}</p>
+    {% if portrait %}<p class="etiquette-cepages">{{ portrait.cepages }}</p>{% endif %}
+    <p class="etiquette-place">Météo relevée à {{ app.commune }} ({{ app.departement }})</p>
+    <p class="sceau v{{ verdict_rank[saison.verdict] }}">
+      <span class="verdict-figure">{{ saison.score }}</span><span class="verdict-max">sur 100</span>
     </p>
-    <button type="button" class="button" data-cave-add data-app="{{ app.id }}" data-annee="{{ annee }}">Ajouter à ma cave</button>
+  </header>
+
+  <div class="domaine-side">
+    <div class="domaine-grappes">
+      <img src="/static/img/grappe-{{ 'blanche' if blanc else 'noire' }}.svg" alt="" width="150" height="195">
+      {% if couleurs == "Rouge et blanc" %}<img src="/static/img/grappe-blanche.svg" alt="" width="120" height="156">{% endif %}
+    </div>
+    <section class="verdict" aria-labelledby="titre-verdict">
+      <h2 id="titre-verdict" class="visually-hidden">Verdict {{ annee }}</h2>
+      <p class="verdict-label"><span class="swatch v{{ verdict_rank[saison.verdict] }}"></span>{{ saison.verdict }}</p>
+      <p>{{ explication }}</p>
+      <p class="muted">
+        {{ rang }}<sup>{{ "er" if rang == 1 else "e" }}</sup> sur {{ n_appellations }} appellations en {{ annee }}.
+        {% if not saison.complete %}Saison en cours, données jusqu'au {{ saison.date_fin | fr_date }}.{% endif %}
+        {% if saison.reference %}Note {{ saison.reference.source }} : {{ saison.reference.note }} sur 10.{% endif %}
+      </p>
+      <button type="button" class="button" data-cave-add data-app="{{ app.id }}" data-annee="{{ annee }}">Ajouter à ma cave</button>
+      <form class="year-picker" method="get" action="/appellation/{{ app.id }}">
+        <label for="annee">Changer de millésime</label>
+        <select id="annee" name="annee" data-autosubmit>
+          {% for a in annees | reverse %}
+          <option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ a }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="js-hide">Afficher</button>
+      </form>
+    </section>
   </div>
+</div>
+
+{% if calendrier %}
+<section class="cycle" aria-labelledby="titre-cycle">
+  <div class="section-head">
+    <h2 id="titre-cycle">La vigne en {{ annee }}, du bourgeon à la vendange</h2>
+    <p>Les étapes habituelles de la vigne, mois par mois, avec le temps qu'il a fait à {{ app.commune }}.</p>
+  </div>
+  {% set stades = {4: "Débourrement", 5: "Feuillaison", 6: "Floraison", 7: "Nouaison", 8: "Véraison", 9: "Vendanges"} %}
+  <ol class="cycle-list">
+    {% for m in calendrier %}
+    <li class="cycle-step">
+      <img src="/static/img/stade-{{ m.mois }}.svg" alt="" width="120" height="120">
+      <h3>{{ stades[m.mois] }}</h3>
+      <p class="cycle-month">{{ m.mois | mois }}</p>
+      <p class="cycle-temp">{{ m.tmax_moyenne | num(1) }} °C</p>
+      <p>{{ (m.tmax_moyenne - m.tmax_normale) | signed(1) }} °C sur la normale</p>
+      <p>{{ m.pluie | num }} mm de pluie</p>
+      {% if m.canicule %}<p class="cycle-alert">{{ m.canicule }} jour{{ "s" if m.canicule > 1 else "" }} à 35 °C ou plus</p>{% endif %}
+      {% if m.gel %}<p class="cycle-alert">{{ m.gel }} jour{{ "s" if m.gel > 1 else "" }} de gel</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
 </section>
+{% endif %}
 
 {% if portrait %}
 <section class="portrait" aria-labelledby="titre-portrait">
@@ -53,6 +89,22 @@
     </dl>
     <p class="portrait-source">D'après <a href="{{ portrait.source }}">l'article de Wikipédia</a> (CC BY-SA 4.0), consulté le {{ portrait.consulte_le | fr_date }}.</p>
   </div>
+  {% if portrait.sols %}
+  <figure class="terroir">
+    <svg viewBox="0 0 220 210" role="img" aria-label="Coupe illustrée des sols">
+      <path class="soil-vine" d="M110 62V30M110 40C96 30 88 34 84 26M110 34C124 24 134 30 138 20"/>
+      <circle class="soil-berry" cx="103" cy="47" r="5"/><circle class="soil-berry" cx="113" cy="47" r="5"/><circle class="soil-berry" cx="108" cy="56" r="5"/>
+      <path class="soil-1" d="M0 62Q55 52 110 62T220 60V96Q165 104 110 96T0 100Z"/>
+      <path class="soil-2" d="M0 100Q55 88 110 96T220 96V150Q165 160 110 150T0 146Z"/>
+      <path class="soil-3" d="M0 146Q55 140 110 150T220 150V210H0Z"/>
+      {% for x, y, r in [(22,82,6),(52,74,4),(160,80,7),(196,72,4),(38,118,8),(78,130,5),(146,122,6),(188,128,9),(30,176,11),(84,188,7),(138,170,9),(192,184,6)] %}
+      <ellipse class="soil-stone" cx="{{ x }}" cy="{{ y }}" rx="{{ r * 1.3 }}" ry="{{ r }}"/>
+      {% endfor %}
+      <path class="soil-root" d="M110 62C108 96 96 108 90 140S80 180 70 196M110 70C118 104 134 112 138 142S156 176 160 192M108 98C100 104 70 102 60 112M122 112C132 110 160 104 172 110"/>
+    </svg>
+    <figcaption>{{ portrait.sols }}</figcaption>
+  </figure>
+  {% endif %}
   <figure class="locator">
     <svg viewBox="-6 -6 {{ situation.size + 12 }} {{ situation.size + 12 }}" role="img" aria-label="{{ app.nom }} sur la carte de France">
       <path class="locator-land" d="{{ situation.path }}"/>
@@ -71,9 +123,17 @@
     {% for v in saison.voisins %}
     <li>
       <a href="/appellation/{{ app.id }}?annee={{ v.annee }}" class="voisin">
-        <span class="voisin-year">{{ v.annee }}</span>
-        <span class="voisin-sim">Proximité {{ v.similarite | num }} %</span>
+        <svg class="bouteille" viewBox="0 0 90 250" aria-hidden="true">
+          <path class="verre" d="M33 6h24v58c0 14 24 26 24 52v118c0 8-5 12-12 12H21c-7 0-12-4-12-12V116c0-26 24-38 24-52z"/>
+          <path class="capsule" d="M33 6h24v34H33z"/>
+          <path class="reflet" d="M18 120v106"/>
+          <rect class="bouteille-etiquette" x="13" y="132" width="64" height="72" rx="2"/>
+          <text class="bouteille-annee" x="45" y="170">{{ v.annee }}</text>
+          <text class="bouteille-score" x="45" y="190">{{ v.score }} / 100</text>
+        </svg>
+        <span class="voisin-year visually-hidden">{{ v.annee }}</span>
         <span class="voisin-score"><span class="swatch v{{ verdict_rank[v.verdict] }}"></span>{{ v.verdict }}, {{ v.score }} sur 100</span>
+        <span class="voisin-sim">Proximité {{ v.similarite | num }} %</span>
         {% if v.reference %}<span class="voisin-ref">{{ v.reference.source }} : {{ v.reference.note }} sur 10</span>{% endif %}
       </a>
     </li>

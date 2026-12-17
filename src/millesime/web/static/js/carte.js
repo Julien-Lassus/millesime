@@ -185,6 +185,7 @@
     const score = make("circle", { class: "rose-score" }, body);
     const value = make("text", { class: "rose-value" }, body);
     const label = make("text", { class: "rose-label" }, names); // au-dessus de toutes les rosaces
+    label.addEventListener("click", () => select(i)); // le nom est cliquable aussi
     label.textContent = r.nom;
     g.addEventListener("click", () => select(i));
     g.addEventListener("keydown", (e) => {
@@ -474,7 +475,7 @@
     if (state.hovered !== null) mark(state.hovered, "is-hovered", false);
     state.hovered = i;
     if (i === null) { ui.tooltip.hidden = true; return; }
-    roses.append(glyphs[i].g); // au premier plan
+    // La rosace n'est pas déplacée dans le document : le navigateur annulerait le clic en cours
     mark(i, "is-hovered", true);
     names.append(glyphs[i].label);
     showTooltip(i);
@@ -497,7 +498,7 @@
     });
     const link = ui.panel.querySelector(".map-panel-link");
     link.href = `/appellation/${encodeURIComponent(r.id)}?annee=${years[state.idx]}`;
-    link.textContent = `Ouvrir la fiche ${r.nom} ${years[state.idx]}`;
+    link.textContent = `Découvrir ${r.nom} ${years[state.idx]}`;
   }
 
   function select(i) {
