@@ -250,6 +250,15 @@
     document.querySelectorAll("select[data-autosubmit]").forEach((s) => {
       s.addEventListener("change", () => s.form.submit());
     });
+    // Bandes de chaleur : un clic ouvre l'année sous le pointeur
+    document.querySelectorAll(".stripes[data-annees]").forEach((el) => {
+      const annees = el.dataset.annees.split(",");
+      el.addEventListener("click", (e) => {
+        const r = el.getBoundingClientRect();
+        const i = Math.min(annees.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * annees.length)));
+        go(`/appellation/${encodeURIComponent(el.dataset.app)}?annee=${annees[i]}`);
+      });
+    });
     renderAll();
   });
 })();
