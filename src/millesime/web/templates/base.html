@@ -13,6 +13,12 @@
 <body class="{% block body_class %}{% endblock %}">
   <a class="skip" href="#contenu">Aller au contenu</a>
 
+  {% if statut.source == "mise_a_jour_en_cours" %}
+  <div class="banner" role="status">
+    Les données de la dernière saison sont en cours de mise à jour depuis l'API Open-Meteo.
+    Les chiffres affichés viennent de la copie de secours du dépôt ; rechargez la page dans une minute.
+  </div>
+  {% endif %}
   {% if statut.source == "copie_de_secours" %}
   <div class="banner" role="status">
     L'API Open-Meteo n'a pas répondu au démarrage : les chiffres viennent de la copie de secours du dépôt,

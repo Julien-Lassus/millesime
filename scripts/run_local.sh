@@ -3,8 +3,8 @@
 # run_local.sh — lancement sans Docker (après scripts/install_local.sh)
 #
 # Usage : bash scripts/run_local.sh [--port 8000] [--host 127.0.0.1] [--skip-fetch]
-#   1. rafraîchit la dernière saison via l'API Open-Meteo (échec toléré)
-#   2. recalcule les indicateurs
+#   1. calcule les indicateurs à partir de la copie de secours
+#   2. met à jour la dernière saison via l'API Open-Meteo, en arrière-plan
 #   3. lance le serveur web (au premier plan ; Ctrl+C pour arrêter)
 # =============================================================================
 set -Eeuo pipefail
@@ -47,19 +47,24 @@ fi
 export PYTHONPATH
 export MILLESIME_ROOT="$root_path"
 
-fetch_status="ok"
-if [[ "$SKIP_FETCH" == "1" ]]; then
-    fetch_status="failed"
-else
-    log_step "Mise à jour de la dernière saison (API Open-Meteo)"
-    if ! bash scripts/data_getter.sh --latest; then
-        log_warn "Mise à jour impossible : l'application démarre sur la copie de secours"
-        fetch_status="failed"
+refresh_from_api() {
+    if bash scripts/data_getter.sh --latest; then
+        python -m millesime.etl --fetch-status ok
+        log_ok "Données à jour : l'application les a rechargées"
+    else
+        python -m millesime.etl --fetch-status failed
+        log_warn "Mise à jour impossible : l'application reste sur la copie de secours"
     fi
-fi
+}
 
-log_step "Calcul des indicateurs"
-python -m millesime.etl --fetch-status "$fetch_status"
+log_step "Calcul des indicateurs (copie de secours)"
+if [[ "$SKIP_FETCH" == "1" ]]; then
+    python -m millesime.etl --fetch-status failed
+else
+    python -m millesime.etl --fetch-status pending
+    # La mise à jour depuis l'API tourne en arrière-plan : le serveur démarre tout de suite
+    ( refresh_from_api & )
+fi
 
 log_step "Démarrage du serveur : http://${HOST}:${PORT}"
 exec python -m uvicorn --factory millesime.web.app:create_app \

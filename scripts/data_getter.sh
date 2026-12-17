@@ -96,7 +96,7 @@ fetch_season() {
     url="${url}&daily=${DAILY_VARS}&models=${OPEN_METEO_MODEL}&timezone=Europe%2FParis"
 
     tmp="$(mktemp)"
-    if ! http_code="$(curl -sS --max-time 60 --retry 2 --retry-delay 5 \
+    if ! http_code="$(curl -sS --connect-timeout 10 --max-time 30 --retry 1 --retry-delay 3 \
                           -o "$tmp" -w '%{http_code}' "$url")"; then
         rm -f "$tmp"
         return 3
@@ -123,7 +123,8 @@ fetch_season() {
 
 # --- Boucle principale : années de la plus récente à la plus ancienne ---------
 log_step "Récupération Open-Meteo ($OPEN_METEO_MODEL) : saisons $FROM → $TO, mode $MODE"
-n_ok=0; n_skip=0; n_err=0; first_request=1
+n_ok=0; n_skip=0; n_err=0; first_request=1; net_errors_in_a_row=0
+MAX_NET_ERRORS=3   # au-delà, l'API est jugée indisponible : inutile d'attendre davantage
 
 for (( year = TO; year >= FROM; year-- )); do
     while IFS=',' read -r id nom _region _commune _dep lat lon || [[ -n "${id:-}" ]]; do
@@ -138,6 +139,7 @@ for (( year = TO; year >= FROM; year-- )); do
 
         rc=0
         fetch_season "$id" "$lat" "$lon" "$year" "$out" || rc=$?
+        (( rc == 3 )) || net_errors_in_a_row=0
         case "$rc" in
             0) n_ok=$(( n_ok + 1 )); log_ok "$nom $year" ;;
             1) n_err=$(( n_err + 1 )) ;;
@@ -147,7 +149,12 @@ for (( year = TO; year >= FROM; year-- )); do
                    log_error "API Open-Meteo injoignable ($OPEN_METEO_URL). Vérifiez la connexion internet."
                    exit 3
                fi
-               n_err=$(( n_err + 1 )); log_error "$id $year : erreur réseau" ;;
+               n_err=$(( n_err + 1 )); net_errors_in_a_row=$(( net_errors_in_a_row + 1 ))
+               log_error "$id $year : erreur réseau"
+               if (( net_errors_in_a_row >= MAX_NET_ERRORS )); then
+                   log_error "$MAX_NET_ERRORS erreurs réseau de suite : API Open-Meteo indisponible, arrêt."
+                   exit 3
+               fi ;;
         esac
         first_request=0
         sleep "$DELAY"
