@@ -27,8 +27,9 @@
   </div>
   {% endif %}
 
+  <div class="topbar">
   <header class="masthead">
-    <a class="wordmark" href="/">Millésime</a>
+    <a class="wordmark" href="/"><img src="/static/img/grappe-noire.svg" alt="" width="26" height="34">Millésime</a>
     <nav aria-label="Navigation principale">
       <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Classement {{ latest_year }}</a>
       <a href="/cave" {% if request.url.path == "/cave" %}aria-current="page"{% endif %}>Ma cave<span data-cave-count></span></a>
@@ -36,11 +37,14 @@
       <a href="/docs">API</a>
     </nav>
   </header>
+  </div>
 
   <main id="contenu">
     {% block content %}{% endblock %}
   </main>
 
+  <div class="vines" aria-hidden="true"></div>
+  <div class="cellar">
   <footer class="colophon">
     <p>
       Données météo : <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
@@ -56,6 +60,7 @@
       <a href="https://github.com/Julien-Lassus/millesime">code source</a>.
     </p>
   </footer>
+  </div>
 
   <script src="/static/vendor/echarts-5.5.1.min.js" defer></script>
   <script src="/static/js/millesime.js?v={{ version }}" defer></script>

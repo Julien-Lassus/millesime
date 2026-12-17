@@ -8,6 +8,7 @@
 
 {% block content %}
 <section class="hero" aria-labelledby="hero-annee">
+  <img class="hero-art" src="/static/img/grappe-noire.svg" alt="" width="200" height="260">
   <h1 id="hero-annee" class="hero-year">{{ annee }}</h1>
   <div class="hero-text">
     {% for phrase in phrases %}
@@ -60,7 +61,7 @@
       <p class="map-panel-region"></p>
       <h3 class="map-panel-title"></h3>
       <dl class="map-panel-facts"></dl>
-      <a class="map-panel-link" href="#">Ouvrir la fiche</a>
+      <a class="map-panel-link" href="#">Découvrir l'appellation</a>
     </aside>
 
     <div class="map-tooltip" role="tooltip" hidden></div>
