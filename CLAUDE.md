@@ -97,6 +97,9 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **PR #17** : écart-type minimal de 2,5 jours pour la canicule (Muscadet 2026 : 23, moyenne 45).
 - **PR #19** : sur la carte, les colonnes 3D sont remplacées par des « rosaces de saison » en SVG
   (six mois, écart de la maximale à la normale), agrandies et clarifiées en PR #20. 54 tests.
+- **PR #21** : habillage vigne et vin (SVG originaux dans `web/static/img/`), page d'appellation
+  illustrée (étiquette, cycle de la vigne, bouteilles, sols) et correctif du clic sur la carte.
+  Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent`. 55 tests.
 - Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
   un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
 - **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
