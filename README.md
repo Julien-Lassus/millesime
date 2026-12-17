@@ -1,20 +1,344 @@
 # Millésime
 
-> Juger un millésime avant les critiques : la météo de la saison de chaque appellation française,
-> comparée à 75 ans d'historique.
+[![CI](https://github.com/Julien-Lassus/millesime/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Julien-Lassus/millesime/actions/workflows/ci.yml)
 
-🚧 Projet en cours de développement (Master MoSEF — Ingénierie du code, rendu le 23/12/2026).
-La documentation complète (déploiement, architecture, choix techniques) arrive avec la v1.0.0.
+**Juger un millésime avant les critiques.** Millésime lit la météo de la saison (1er avril –
+30 septembre) de 21 appellations françaises, la compare à leur histoire depuis 1950 et dit
+quelles appellations ont eu une bonne année, et à quelles saisons passées celle-ci ressemble.
 
-## Démarrage rapide
+Projet du cours *Ingénierie du code / Initiation au DevOps*, Master 2 MoSEF,
+Université Paris 1 Panthéon-Sorbonne (2026).
+
+![Page d'accueil de Millésime](docs/img/accueil.png)
+
+---
+
+## Sommaire
+
+1. [Le problème et la solution](#1-le-problème-et-la-solution)
+2. [Démarrage rapide](#2-démarrage-rapide)
+3. [Prérequis](#3-prérequis)
+4. [Ce que fait `deploy.sh`](#4-ce-que-fait-deploysh)
+5. [Utiliser l'application](#5-utiliser-lapplication)
+6. [Architecture](#6-architecture)
+7. [Données](#7-données)
+8. [Méthode](#8-méthode)
+9. [Réseau et permissions](#9-réseau-et-permissions)
+10. [Portabilité et intégration continue](#10-portabilité-et-intégration-continue)
+11. [Développement](#11-développement)
+12. [Organisation du projet (GitFlow, agilité)](#12-organisation-du-projet-gitflow-agilité)
+13. [Dépannage](#13-dépannage)
+14. [Sources et licences](#14-sources-et-licences)
+
+---
+
+## 1. Le problème et la solution
+
+**Pour** les acheteurs de vin (négociants, cavistes, acheteurs en primeur)
+**qui doivent** s'engager sur un millésime au printemps qui suit les vendanges, avant les
+notes des critiques, **Millésime est** une application web **qui** transforme la météo de
+la saison en indicateurs viticoles et la compare à 75 ans d'historique, pour savoir quelles
+appellations acheter et lesquelles surveiller.
+
+L'application répond à deux questions :
+
+- **Quelles appellations ont eu une bonne saison cette année ?** Un score sur 100 combine la
+  chaleur utile à la vigne, la canicule, le gel de printemps, la pluie de la saison et des
+  vendanges, chacun comparé à la normale 1991-2020 de l'appellation.
+- **À quelles années passées cette saison ressemble-t-elle ?** Les trois millésimes les plus
+  proches (méthode des analogues) donnent un repère que l'acheteur connaît déjà.
+
+La problématique business détaillée est dans le rapport :
+[`docs/rapport/rapport.pdf`](docs/rapport/rapport.pdf).
+
+## 2. Démarrage rapide
 
 ```bash
-git clone <url-du-depot>
+git clone https://github.com/Julien-Lassus/millesime.git
 cd millesime
 ./deploy.sh
 ```
 
-## Sources de données
+L'application s'ouvre sur **http://localhost:8000**.
 
-- Météo : [Open-Meteo.com](https://open-meteo.com/) — réanalyse ERA5 / ERA5-Land (Copernicus), licence CC BY 4.0.
-- Coordonnées des communes : [geo.api.gouv.fr](https://geo.api.gouv.fr/) (Etalab, Licence Ouverte).
+- Avec Docker, `deploy.sh` construit l'image et lance le conteneur.
+- Sans Docker, il crée un environnement virtuel Python et lance l'application.
+- Le premier lancement télécharge l'image Python et les dépendances : comptez 1 à 3 minutes
+  selon la connexion. Les suivants prennent une dizaine de secondes.
+
+Sous **Windows**, lancez ces commandes dans **Git Bash** (installé avec
+[Git for Windows](https://git-scm.com/download/win)). Si `./deploy.sh` est refusé,
+`bash deploy.sh` fonctionne toujours.
+
+| Commande | Effet |
+|---|---|
+| `./deploy.sh` | déploie (Docker si disponible, sinon venv) |
+| `./deploy.sh --port 8080` | choisit le port |
+| `./deploy.sh --local` | force le mode sans Docker |
+| `./deploy.sh --public` | rend l'application accessible depuis le réseau local |
+| `./deploy.sh --skip-fetch` | démarre sans appeler l'API (copie de secours uniquement) |
+| `./deploy.sh --rebuild` | reconstruit l'image sans cache |
+| `./deploy.sh --logs` | affiche les journaux |
+| `./deploy.sh --stop` | arrête l'application |
+| `./deploy.sh --help` | aide complète |
+
+## 3. Prérequis
+
+| Outil | Pourquoi | Installation |
+|---|---|---|
+| Git | cloner le dépôt | [git-scm.com](https://git-scm.com/downloads) |
+| Bash | lancer `deploy.sh` | natif sous macOS et Linux ; Git Bash sous Windows |
+| curl | appels API et vérification de l'application | natif sous macOS, Linux et Git Bash |
+| **Docker Desktop** *(recommandé)* | exécuter l'application dans un conteneur | [docker.com](https://www.docker.com/products/docker-desktop/) |
+| **ou Python 3.12+** | mode sans Docker | [python.org](https://www.python.org/downloads/) |
+| Internet | récupérer la dernière saison (facultatif : une copie de secours est incluse) | — |
+
+Aucune clé d'API, aucun compte et aucun secret ne sont nécessaires.
+
+## 4. Ce que fait `deploy.sh`
+
+1. **Détecte le système** (macOS, Linux, Windows/Git Bash) et Docker. La commande `docker`
+   est aussi cherchée dans `~/.docker/bin`, où Docker Desktop l'installe, au cas où le
+   terminal a été ouvert avant l'installation.
+2. **Choisit le mode** : Docker si le démon répond, sinon environnement virtuel Python.
+   Docker installé mais pas démarré : le script le signale et passe en mode local.
+3. **Choisit un port libre** (8000, sinon le suivant), testé avec `/dev/tcp`, intégré à Bash.
+4. **Mode Docker** : `docker build`, puis `docker run --init` avec un volume nommé pour les
+   données et une publication du port sur `127.0.0.1` seulement.
+   **Mode local** : `scripts/install_local.sh` (venv + `pip install -r requirements.txt`),
+   puis `scripts/run_local.sh` en arrière-plan.
+5. **Attend que l'application réponde** sur `/health` (jusqu'à 150 s) et affiche les
+   journaux en cas d'échec.
+6. **Ouvre le navigateur.**
+
+Au démarrage, l'application calcule ses indicateurs à partir de la copie de secours et sert
+les pages tout de suite. La dernière saison est ensuite mise à jour depuis l'API Open-Meteo
+**en arrière-plan**, et l'application recharge les données dès qu'elles sont prêtes. Une API
+lente ou injoignable ne bloque donc jamais le démarrage.
+
+## 5. Utiliser l'application
+
+| Page | Contenu |
+|---|---|
+| `/` | le millésime de l'année : tapisserie climatique (21 appellations × saisons depuis 1950), classement et carte des verdicts |
+| `/appellation/{id}` | une appellation : score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
+| `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
+| `/docs` | documentation interactive de l'API (générée par FastAPI) |
+
+API JSON :
+
+| Route | Réponse |
+|---|---|
+| `GET /health` | état de l'application et provenance des données |
+| `GET /api/millesimes/{annee}` | classement et résumé d'un millésime |
+| `GET /api/appellations` | appellations suivies et coordonnées |
+| `GET /api/appellations/{id}` | historique : chaleur de chaque saison depuis 1950 |
+| `GET /api/appellations/{id}/saisons/{annee}` | fiche d'une saison : indicateurs, score détaillé, voisins |
+| `GET /api/appellations/{id}/chaleur?annees=2026&annees=2003` | chaleur cumulée jour par jour |
+| `GET /api/indicateurs.csv` | toutes les données en CSV |
+
+```bash
+curl http://localhost:8000/api/appellations/saint-emilion/saisons/2026
+```
+
+## 6. Architecture
+
+```
+        Open-Meteo (API Historical, réanalyse ERA5)         geo.api.gouv.fr
+                     │  HTTPS, sans clé                           │
+                     ▼                                            ▼
+     scripts/data_getter.sh (Bash + curl)        scripts/geocode_appellations.sh
+                     │  un JSON par appellation et par saison     │
+                     ▼                                            ▼
+               data/raw/                              config/appellations.csv
+                     │
+                     │   + data/snapshot/daily.csv.gz (copie de secours versionnée)
+                     ▼
+     python -m millesime.etl ── extraction → transformation → chargement
+                     │  indicateurs, normales 1991-2020, score, statut
+                     ▼
+               data/processed/
+                     │  rechargé à chaud quand le statut change
+                     ▼
+     FastAPI (uvicorn) ── pages HTML (Jinja2 + ECharts) et API JSON
+```
+
+```
+millesime/
+├── deploy.sh                    point d'entrée unique
+├── Dockerfile, .dockerignore
+├── docker/entrypoint.sh         démarrage du conteneur
+├── scripts/
+│   ├── lib.sh                   fonctions Bash communes (journaux, détection de l'OS, dates)
+│   ├── data_getter.sh           récupération des saisons via curl (--latest, --backfill)
+│   ├── geocode_appellations.sh  coordonnées des communes via geo.api.gouv.fr
+│   ├── install_local.sh         venv + dépendances (mode sans Docker)
+│   ├── run_local.sh             lancement sans Docker
+│   └── build_report.sh          génération du rapport PDF
+├── config/
+│   ├── appellations.csv         21 appellations géocodées
+│   └── millesimes_reference.csv notes de référence (Berry Bros. & Rudd), pour la validation
+├── src/millesime/
+│   ├── settings.py              configuration par variables d'environnement
+│   ├── etl/                     extract.py, transform.py, pipeline.py
+│   ├── analytics/               score.py, analogues.py, backtest.py
+│   └── web/                     app.py, routes_api.py, routes_pages.py, templates/, static/
+├── data/snapshot/daily.csv.gz   copie de secours (versionnée)
+├── tests/                       tests pytest (aucun appel réseau)
+├── docs/rapport/                rapport (Markdown → PDF)
+├── .github/workflows/ci.yml     intégration continue
+├── pyproject.toml, uv.lock      dépendances (développement, géré par uv)
+└── requirements.txt             dépendances de production (exportées depuis uv.lock)
+```
+
+Choix techniques :
+
+- **FastAPI + Jinja2** plutôt que Streamlit : des pages rapides et sur mesure, et une API
+  documentée dans le même service.
+- **Graphiques, polices et contours de carte servis par l'application** (pas de CDN) :
+  l'interface fonctionne même si un service tiers est bloqué.
+- **Le Bash récupère, le Python calcule** : `data_getter.sh` ne fait que des appels `curl` et
+  écrit des fichiers bruts ; tout le calcul est en Python et testé.
+
+## 7. Données
+
+| Source | Contenu | Accès | Licence |
+|---|---|---|---|
+| [Open-Meteo Historical API](https://open-meteo.com/en/docs/historical-weather-api) | températures, pluie, évapotranspiration quotidiennes | HTTPS, sans clé | CC BY 4.0 |
+| [geo.api.gouv.fr](https://geo.api.gouv.fr/) | coordonnées des communes | HTTPS, sans clé | Licence Ouverte |
+| [Berry Bros. & Rudd](https://www.bbr.com/vintage-chart) | notes des millésimes (validation uniquement) | page publique, consultée le 17/12/2026 | citation |
+
+- Modèle Open-Meteo `era5_seamless` : températures de la réanalyse ERA5-Land (maille d'environ
+  11 km), pluie et évapotranspiration d'ERA5 (environ 25 km). Que des réanalyses, donc des
+  séries homogènes de 1950 à aujourd'hui.
+- Une requête par appellation et par saison (1er avril – 30 septembre), 5 variables.
+- **Quota gratuit d'Open-Meteo** : 10 000 « appels » par jour, une saison comptant pour environ
+  13 appels. L'historique complet (21 appellations × 77 saisons) a donc été récupéré une
+  fois, sur plusieurs jours (`data_getter.sh --backfill`, avec reprise automatique), puis figé
+  dans **`data/snapshot/daily.csv.gz`**, versionné dans le dépôt.
+- Au démarrage, l'application ne rafraîchit que la dernière saison : 21 requêtes.
+
+## 8. Méthode
+
+Détail complet sur la page `/methode` de l'application.
+
+- **Indicateurs** par saison : indice de Huglin (chaleur utile à la vigne, pondérée par la
+  latitude), jours à 35 °C ou plus, jours de gel en avril-mai, pluie de la saison et de
+  septembre, bilan hydrique de juin à août, fraîcheur des nuits de septembre.
+- **Normale** : moyenne et écart-type 1991-2020 de chaque appellation (standard de l'OMM).
+- **Score sur 100** : 50 pour une saison ordinaire, puis des points ajoutés ou retirés par
+  facteur. La chaleur est favorable jusqu'à un optimum, puis pénalisée (2003). La formule est
+  réglée à la main et affichée en entier : il y a trop peu de saisons pour entraîner un modèle.
+- **Millésimes voisins** : les trois saisons complètes les plus proches (distance euclidienne
+  sur les écarts normalisés).
+- **Validation** : le score est comparé aux notes des millésimes de Berry Bros. & Rudd
+  (rouges de Bordeaux et de Bourgogne, 1991-2024), avec la commande
+  `python -m millesime.analytics.backtest`. Les résultats sont sur la page Méthode.
+
+## 9. Réseau et permissions
+
+- **Exposition minimale** : le port du conteneur est publié sur `127.0.0.1`, donc l'application
+  n'est visible que depuis la machine. `--public` la publie sur `0.0.0.0` pour une démo sur le
+  réseau local.
+- **Dans le conteneur**, uvicorn écoute sur `0.0.0.0:8000`, seule façon d'être joignable par la
+  redirection de port de Docker.
+- **Utilisateur non-root** : l'application tourne avec l'utilisateur système `millesime`
+  (uid 999), sans shell de connexion. Le code et la copie de secours appartiennent à root et sont
+  en lecture seule pour lui ; seuls `data/raw` (volume) et `data/processed` lui appartiennent.
+- **Scripts** en `755` (le droit d'exécution est versionné dans Git) ; les fichiers de données
+  en `644`.
+- **Aucun secret** : pas de clé d'API, rien à protéger dans un `.env`.
+- **Signaux** : `docker run --init` et `exec uvicorn` pour que `docker stop` arrête proprement
+  l'application.
+- **Healthcheck** : `HEALTHCHECK` Docker sur `/health`, utilisé aussi par `deploy.sh`.
+
+## 10. Portabilité et intégration continue
+
+- **Image Docker multi-architecture** (`python:3.12-slim`) : PC Intel ou AMD, Mac Apple
+  Silicon, serveurs Linux.
+- **Scripts compatibles Bash 3.2** (celui de macOS) : pas de tableaux associatifs ni de
+  `mapfile` ; dates gérées pour `date` BSD comme GNU.
+- **Windows** :
+  - `.gitattributes` force les fins de ligne LF sur les scripts, car un script en CRLF casse Bash.
+  - Les chemins sont convertis avec `cygpath` pour Python.
+  - Le venv est activé depuis `.venv/Scripts` ou `.venv/bin` selon le système.
+- **L'intégration continue** (GitHub Actions) vérifie à chaque push :
+
+| Job | Vérification |
+|---|---|
+| Qualité | `ruff` (lint + format), `pytest`, ShellCheck |
+| Déploiement Docker | `./deploy.sh` sur Ubuntu, puis `/health`, la page d'accueil et l'API |
+| Mode local | `./deploy.sh --local` sur **Ubuntu, macOS et Windows (Git Bash)** |
+
+## 11. Développement
+
+Avec [uv](https://docs.astral.sh/uv/) :
+
+```bash
+uv sync                                     # environnement de développement
+uv run pytest                               # tests
+uv run ruff check src tests                 # lint
+uv run python -m millesime.etl              # recalcule data/processed
+uv run uvicorn --factory millesime.web.app:create_app --reload   # serveur de dév
+```
+
+Données :
+
+```bash
+bash scripts/data_getter.sh --latest              # dernière saison
+bash scripts/data_getter.sh --backfill 1950 2026  # historique (reprise automatique)
+uv run python -m millesime.etl --update-snapshot  # fige la copie de secours
+uv run python -m millesime.analytics.backtest     # validation du score
+```
+
+Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit-project
+--format requirements-txt -o requirements.txt`.
+
+## 12. Organisation du projet (GitFlow, agilité)
+
+- **Branches** : `main` (production, protégée : passage obligatoire par une pull request),
+  `develop` (intégration) et une branche `feature/*` ou `fix/*` par incrément. Chaque
+  incrément est fusionné dans `develop` par pull request, avec la CI au vert ; `develop` est
+  fusionnée dans `main` à chaque version.
+- **Persona** : Claire, acheteuse dans un réseau de cavistes, qui répartit son budget de
+  primeurs en avril.
+- **User stories** (MVP) :
+  - US1 : en tant qu'acheteuse, je veux le classement des appellations du dernier millésime,
+    afin de répartir mon budget ;
+  - US2 : je veux savoir à quelles saisons passées ressemble un millésime, afin de m'appuyer sur
+    ce que je connais ;
+  - US3 : je veux les indicateurs de la saison comparés à la normale, afin de comprendre le
+    verdict ;
+  - US4 : je veux voir l'évolution du climat de l'appellation depuis 1950, afin d'anticiper le
+    risque à long terme ;
+  - US5 : en tant qu'analyste, je veux une API documentée, afin d'intégrer les données à mes
+    outils.
+
+## 13. Dépannage
+
+| Symptôme | Solution |
+|---|---|
+| `permission denied: ./deploy.sh` | `bash deploy.sh`, ou `chmod +x deploy.sh` |
+| `$'\r': command not found` (Windows) | le dépôt a été cloné avec conversion CRLF : `git config core.autocrlf false`, puis cloner à nouveau |
+| « Docker est installé mais pas démarré » | ouvrir Docker Desktop, attendre qu'il soit prêt, relancer |
+| `docker: command not found` juste après l'installation | ouvrir un nouveau terminal (ou laisser `deploy.sh` le trouver dans `~/.docker/bin`) |
+| Port 8000 occupé | `deploy.sh` prend le suivant automatiquement, ou `--port 8080` |
+| Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu ; l'application fonctionne avec les données du dépôt |
+| `data_getter.sh` s'arrête sur « quota atteint » | quota journalier d'Open-Meteo atteint : relancer le lendemain, il reprend où il s'est arrêté |
+| Python trop ancien (mode local) | installer Python 3.12+, ou utiliser Docker |
+
+## 14. Sources et licences
+
+- Weather data by [Open-Meteo.com](https://open-meteo.com/), licence
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), à partir des réanalyses ERA5 et
+  ERA5-Land du service Copernicus (Hersbach et al., 2020 ; Muñoz-Sabater et al., 2021).
+- Communes : [geo.api.gouv.fr](https://geo.api.gouv.fr/) (Etalab), Licence Ouverte.
+- Contours des régions : IGN Admin Express via
+  [france-geojson](https://github.com/gregoiredavid/france-geojson), Licence Ouverte.
+- Notes des millésimes : [Berry Bros. & Rudd, Vintage chart](https://www.bbr.com/vintage-chart),
+  utilisées uniquement pour valider le score.
+- Indice de Huglin : Huglin P. (1978), *Nouveau mode d'évaluation des possibilités
+  héliothermiques d'un milieu viticole*. Indice de fraîcheur des nuits : Tonietto J. &
+  Carbonneau A. (2004), *Agricultural and Forest Meteorology*, 124.
+- Bibliothèques : FastAPI, pandas, NumPy, Jinja2, uvicorn, Apache ECharts ; polices Bodoni Moda
+  et Hanken Grotesk (SIL Open Font License).
