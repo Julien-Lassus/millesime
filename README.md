@@ -120,10 +120,22 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 | Page | Contenu |
 |---|---|
-| `/` | le millésime de l'année : tapisserie climatique (21 appellations × saisons depuis 1950), classement et carte des verdicts |
+| `/` | le millésime de l'année : **carte 3D animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
 | `/appellation/{id}` | une appellation : score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
 | `/docs` | documentation interactive de l'API (générée par FastAPI) |
+
+La carte 3D :
+
+- **Une colonne par appellation.** Sa hauteur suit la chaleur de la saison (indice de Huglin), sa
+  couleur l'écart à la normale ; un bouton bascule sur le score du millésime.
+- **Lecture de 1950 à aujourd'hui.** On voit le vignoble passer du bleu au rouge ; la frise permet
+  aussi de choisir une année.
+- **Clic sur une colonne** : la caméra vole jusqu'à l'appellation et un panneau donne Huglin, score
+  et lien vers la fiche. `Échap` ou « Vue d'ensemble » ramène à la France entière.
+- Le fond (OpenFreeMap, données OpenStreetMap) et le relief (AWS Terrain Tiles) sont chargés en
+  ligne, **sans clé**. Hors connexion, la carte garde les contours des régions, servis par
+  l'application, et les colonnes 3D.
 
 API JSON :
 
@@ -195,8 +207,12 @@ Choix techniques :
 
 - **FastAPI + Jinja2** plutôt que Streamlit : des pages rapides et sur mesure, et une API
   documentée dans le même service.
-- **Graphiques, polices et contours de carte servis par l'application** (pas de CDN) :
-  l'interface fonctionne même si un service tiers est bloqué.
+- **Bibliothèques, polices et contours servis par l'application** (pas de CDN) : ECharts,
+  MapLibre GL, Bodoni Moda, Hanken Grotesk, contours de la France. Seuls le fond de carte et le
+  relief de la carte 3D viennent d'internet, avec un repli local si ces services sont injoignables.
+- **MapLibre GL 5.x** plutôt que la 6.x : la 6 n'est distribuée qu'en modules ES avec un worker
+  séparé, plus fragile à servir sans outil de build. Les colonnes sont animées par état d'entité
+  (`setFeatureState`), sans recalcul de géométrie.
 - **Le Bash récupère, le Python calcule** : `data_getter.sh` ne fait que des appels `curl` et
   écrit des fichiers bruts ; tout le calcul est en Python et testé.
 
@@ -207,6 +223,8 @@ Choix techniques :
 | [Open-Meteo Historical API](https://open-meteo.com/en/docs/historical-weather-api) | températures, pluie, évapotranspiration quotidiennes | HTTPS, sans clé | CC BY 4.0 |
 | [geo.api.gouv.fr](https://geo.api.gouv.fr/) | coordonnées des communes | HTTPS, sans clé | Licence Ouverte |
 | [Berry Bros. & Rudd](https://www.bbr.com/vintage-chart) | notes des millésimes (validation uniquement) | page publique, consultée le 17/12/2026 | citation |
+| [OpenFreeMap](https://openfreemap.org/) | fond de la carte 3D (tuiles vectorielles OpenMapTiles) | HTTPS, sans clé | données © contributeurs OpenStreetMap (ODbL) |
+| [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | relief de la carte 3D | HTTPS, sans clé | voir la page du jeu de données |
 
 - Modèle Open-Meteo `era5_seamless` : températures de la réanalyse ERA5-Land (maille d'environ
   11 km), pluie et évapotranspiration d'ERA5 (environ 25 km). Que des réanalyses, donc des
@@ -340,5 +358,8 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 - Indice de Huglin : Huglin P. (1978), *Nouveau mode d'évaluation des possibilités
   héliothermiques d'un milieu viticole*. Indice de fraîcheur des nuits : Tonietto J. &
   Carbonneau A. (2004), *Agricultural and Forest Meteorology*, 124.
-- Bibliothèques : FastAPI, pandas, NumPy, Jinja2, uvicorn, Apache ECharts ; polices Bodoni Moda
-  et Hanken Grotesk (SIL Open Font License).
+- Fond de carte : [OpenFreeMap](https://openfreemap.org/), © [OpenMapTiles](https://www.openmaptiles.org/),
+  données © [contributeurs OpenStreetMap](https://www.openstreetmap.org/copyright).
+  Relief : [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/).
+- Bibliothèques : FastAPI, pandas, NumPy, Jinja2, uvicorn, Apache ECharts, MapLibre GL JS ;
+  polices Bodoni Moda et Hanken Grotesk (SIL Open Font License).
