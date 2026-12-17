@@ -218,7 +218,7 @@ référencement sur l'accueil, la fiche et la page Méthode.
 | Pluie d'avril à septembre (mm) | 407 | 323 | **254** |
 | Pluie de septembre (mm) | 73 | 55 | **19** |
 | Bilan hydrique juin-août (mm) | -222 | -311 | **-404** |
-| Score Millésime | 45 | 50 | 45 |
+| Score Millésime | 45 | 52 | 45 |
 
 2003 reste le repère le plus proche, mais 2026 va plus loin sur chaque indicateur : plus chaud,
 plus caniculaire et plus sec. Les 21 appellations y battent leur record de chaleur de la période
