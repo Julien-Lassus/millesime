@@ -42,6 +42,8 @@ def test_donnees_de_la_carte(client):
     row = tap["appellations"][0]
     assert {"id", "nom", "lat", "lon", "z", "huglin", "score"} <= set(row)
     assert len(row["score"]) == len(tap["annees"]) == len(row["huglin"])
+    # Rosaces : six mois par saison, écart en °C à la normale du mois
+    assert len(row["mois"]) == len(tap["annees"]) and len(row["mois"][-1]) == 6
     # Nord → sud : la première appellation est la plus septentrionale
     assert tap["appellations"][0]["lat"] >= tap["appellations"][-1]["lat"]
 
