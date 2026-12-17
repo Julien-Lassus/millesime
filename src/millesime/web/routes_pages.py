@@ -185,5 +185,11 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
 
 @router.get("/methode", response_class=HTMLResponse)
 def methode(request: Request) -> HTMLResponse:
-    ctx = _context(request, indicateurs=INDICATEURS, params=PARAMS, verdicts=VERDICTS)
+    ctx = _context(
+        request,
+        indicateurs=INDICATEURS,
+        params=PARAMS,
+        verdicts=VERDICTS,
+        validation=_store(request).validation(),
+    )
     return templates.TemplateResponse(request, "methode.html", ctx)

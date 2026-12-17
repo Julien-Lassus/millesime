@@ -33,7 +33,7 @@
     <p class="muted">
       {{ rang }}<sup>{{ "er" if rang == 1 else "e" }}</sup> sur {{ n_appellations }} appellations en {{ annee }}.
       {% if not saison.complete %}Saison en cours, données jusqu'au {{ saison.date_fin | fr_date }}.{% endif %}
-      {% if saison.reference %}Les guides l'ont jugé {{ saison.reference.qualite }}.{% endif %}
+      {% if saison.reference %}Note {{ saison.reference.source }} : {{ saison.reference.note }} sur 10.{% endif %}
     </p>
   </div>
 </section>
@@ -48,7 +48,7 @@
         <span class="voisin-year">{{ v.annee }}</span>
         <span class="voisin-sim">Proximité {{ v.similarite | num }} %</span>
         <span class="voisin-score"><span class="swatch v{{ verdict_rank[v.verdict] }}"></span>{{ v.verdict }}, {{ v.score }} sur 100</span>
-        {% if v.reference %}<span class="voisin-ref">Jugé {{ v.reference.qualite }} par les guides</span>{% endif %}
+        {% if v.reference %}<span class="voisin-ref">{{ v.reference.source }} : {{ v.reference.note }} sur 10</span>{% endif %}
       </a>
     </li>
     {% endfor %}
