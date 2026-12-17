@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}Page introuvable : Millésime{% endblock %}
+
+{% block content %}
+<article class="prose not-found">
+  <h1>Cette page n'existe pas</h1>
+  <p class="lede">{{ message }}</p>
+  <p><a href="/">Revenir au classement {{ latest_year }}</a></p>
+</article>
+{% endblock %}

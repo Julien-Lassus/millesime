@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Millésime{% endblock %}</title>
+  <meta name="description" content="Juger un millésime avant les critiques : la météo de la saison de 21 appellations françaises, comparée à leur histoire depuis 1950.">
+  <link rel="preload" href="/static/vendor/fonts/bodoni-moda-opsz.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/vendor/fonts/hanken-grotesk-wght.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/static/css/millesime.css?v={{ version }}">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+</head>
+<body class="{% block body_class %}{% endblock %}">
+  <a class="skip" href="#contenu">Aller au contenu</a>
+
+  {% if statut.source == "copie_de_secours" %}
+  <div class="banner" role="status">
+    L'API Open-Meteo n'a pas répondu au démarrage : les chiffres viennent de la copie de secours du dépôt,
+    avec des données jusqu'au {{ statut.date_derniere_donnee | fr_date }}.
+  </div>
+  {% endif %}
+
+  <header class="masthead">
+    <a class="wordmark" href="/">Millésime</a>
+    <nav aria-label="Navigation principale">
+      <a href="/" {% if request.url.path == "/" %}aria-current="page"{% endif %}>Classement {{ latest_year }}</a>
+      <a href="/methode" {% if request.url.path == "/methode" %}aria-current="page"{% endif %}>Méthode</a>
+      <a href="/docs">API</a>
+    </nav>
+  </header>
+
+  <main id="contenu">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="colophon">
+    <p>
+      Données météo : <a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>
+      (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>), réanalyses ERA5 et ERA5-Land
+      du service Copernicus, transformées en indicateurs viticoles.
+      Communes : <a href="https://geo.api.gouv.fr/">geo.api.gouv.fr</a>.
+      Contours des régions : IGN Admin Express via france-geojson, Licence Ouverte.
+    </p>
+    <p>
+      {% if statut.source == "api" %}Données récupérées depuis l'API Open-Meteo{% else %}Données issues de la copie de secours du dépôt{% endif %}
+      le {{ statut.mise_a_jour[:10] | fr_date }}, saisons {{ statut.annees[0] }} à {{ statut.annees[1] }}.
+      Millésime {{ version }}, projet du Master MoSEF (Université Paris 1 Panthéon-Sorbonne),
+      <a href="https://github.com/Julien-Lassus/millesime">code source</a>.
+    </p>
+  </footer>
+
+  <script src="/static/vendor/echarts-5.5.1.min.js" defer></script>
+  <script src="/static/js/millesime.js?v={{ version }}" defer></script>
+</body>
+</html>

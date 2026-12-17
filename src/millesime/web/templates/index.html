@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Millésime {{ annee }} : le classement des appellations{% endblock %}
+{% block body_class %}page-accueil{% endblock %}
+
+{% block content %}
+<section class="hero" aria-labelledby="hero-annee">
+  <h1 id="hero-annee" class="hero-year">{{ annee }}</h1>
+  <div class="hero-text">
+    {% for phrase in phrases %}
+      <p class="{{ 'lede' if loop.first else 'lede-2' }}">{{ phrase }}</p>
+    {% endfor %}
+    <p class="hero-note">
+      Saison du 1er avril au 30 septembre, {{ resume.n_appellations }} appellations,
+      données jusqu'au {{ statut.date_derniere_donnee | fr_date }}.
+    </p>
+  </div>
+</section>
+
+<section class="tapestry" aria-labelledby="titre-tapisserie">
+  <div class="section-head">
+    <h2 id="titre-tapisserie">{{ tapisserie.annees | length }} saisons de chaleur, du nord au sud</h2>
+    <p>
+      Chaque case est une saison d'une appellation. Elle est bleue si la saison a été plus fraîche
+      que la normale 1991-2020 de l'appellation, rouge si elle a été plus chaude.
+      Cliquez sur une case pour ouvrir la saison.
+    </p>
+  </div>
+  <div id="tapisserie" class="chart chart-tapestry"
+       role="img"
+       aria-label="Écart de chaleur à la normale pour {{ resume.n_appellations }} appellations de {{ tapisserie.annees[0] }} à {{ annee }}. Les données sont téléchargeables en CSV."></div>
+  <div class="scale" aria-hidden="true">
+    <span>Plus fraîche</span>
+    <ol class="scale-steps">
+      {% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}
+    </ol>
+    <span>Plus chaude</span>
+  </div>
+  <p class="table-link"><a href="/api/indicateurs.csv">Télécharger toutes les données (CSV)</a></p>
+  <script type="application/json" id="data-tapisserie">{{ tapisserie | tojson }}</script>
+</section>
+
+<section class="ranking" aria-labelledby="titre-classement">
+  <div class="section-head">
+    <h2 id="titre-classement">Le classement {{ annee }}</h2>
+    <p>
+      Le score sur 100 combine la chaleur, la canicule, le gel et la pluie de la saison,
+      comparés à la normale de chaque appellation. 50 correspond à une saison ordinaire.
+      <a href="/methode">Comment le score est calculé</a>.
+    </p>
+  </div>
+
+  <div class="ranking-layout">
+    <ol class="meter-list">
+      {% for r in classement %}
+      <li>
+        <a class="meter-row" href="/appellation/{{ r.id }}?annee={{ annee }}">
+          <span class="meter-rank">{{ loop.index }}</span>
+          <span class="meter-name">
+            <span class="meter-app">{{ r.nom }}</span>
+            <span class="meter-region">{{ r.region }}</span>
+          </span>
+          <span class="meter-bar" aria-hidden="true">
+            <span class="meter-fill v{{ verdict_rank[r.verdict] }}" style="width: {{ r.score }}%"></span>
+          </span>
+          <span class="meter-score">{{ r.score }}</span>
+          <span class="meter-verdict">{{ r.verdict }}</span>
+          <span class="meter-analogue">{% if r.analogue %}comme {{ r.analogue }}{% endif %}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ol>
+
+    <figure class="map-figure">
+      <div id="carte" class="chart chart-map" role="img"
+           aria-label="Carte des {{ resume.n_appellations }} appellations, colorées selon leur verdict {{ annee }}."></div>
+      <figcaption>
+        <ol class="legend-verdicts">
+          {% for _, label in verdicts_ordre %}
+          <li><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }} ({{ resume.verdicts[label] }})</li>
+          {% endfor %}
+        </ol>
+      </figcaption>
+    </figure>
+  </div>
+  <script type="application/json" id="data-classement">{{ classement | tojson }}</script>
+</section>
+{% endblock %}
