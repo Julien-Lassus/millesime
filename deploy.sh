@@ -207,7 +207,8 @@ if [[ "$MODE" == "docker" ]]; then
 
     CURRENT_STEP="lancement du conteneur"
     log_step "Lancement du conteneur $APP_NAME"
-    docker run -d \
+    # --init : un mini-init (tini) relaie les signaux et récupère les processus terminés
+    docker run -d --init \
         --name "$APP_NAME" \
         -p "$BIND:$PORT:8000" \
         -v "$VOLUME:/app/data/raw" \
@@ -237,7 +238,10 @@ SOURCE="$(curl -fsS "http://127.0.0.1:$PORT/health" | sed -n 's/.*"source":"\([^
 echo
 log_ok "${C_BOLD}Millésime est en ligne : $URL${C_RESET}"
 log_info "API documentée : $URL/docs"
-[[ "$SOURCE" == "copie_de_secours" ]] && log_warn "Données : copie de secours (l'API Open-Meteo n'a pas répondu)"
+case "$SOURCE" in
+    mise_a_jour_en_cours) log_info "Mise à jour de la dernière saison en arrière-plan (1 à 2 min) : la page se met à jour seule au rechargement" ;;
+    copie_de_secours)     log_warn "Données : copie de secours du dépôt (mise à jour depuis l'API désactivée)" ;;
+esac
 (( PUBLIC )) && log_warn "Mode --public : l'application est accessible depuis le réseau local sur le port $PORT"
 log_info "Arrêter : ./deploy.sh --stop    Journaux : ./deploy.sh --logs"
 open_browser "$URL"
