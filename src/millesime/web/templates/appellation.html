@@ -147,7 +147,7 @@
 <section class="stripes-section" aria-labelledby="titre-bandes">
   <div class="section-head">
     <h2 id="titre-bandes">La chaleur de chaque saison depuis {{ bandes[0].annee }}</h2>
-    <p>Un grain par saison, sur le sarment de la normale 1991-2020 : au-dessus et pourpre quand elle a été plus chaude, au-dessous et vert quand elle a été plus fraîche. Cliquez pour changer de millésime.</p>
+    <p>Un point par saison. La ligne est la normale 1991-2020 : au-dessus et pourpre, la saison a été plus chaude ; au-dessous et vert, plus fraîche. Cliquez pour changer de millésime.</p>
   </div>
   {# Une seule zone cliquable : les bandes font 4 à 13 px de large, trop étroites pour être
      chacune une cible tactile. Le sélecteur de millésime reste l'accès au clavier. #}
@@ -166,7 +166,7 @@
     <h2 id="titre-calendrier">La saison {{ annee }} jour par jour</h2>
     <p>
       La couleur compare la température maximale du jour à la moyenne 1991-2020 du même mois.
-      Un grain par jour, une goutte quand il a plu : survolez-le pour lire le détail.
+      Une case par jour, une goutte quand il a plu : survolez une case pour lire le détail.
     </p>
   </div>
   <div class="cal" aria-hidden="true">
@@ -187,7 +187,7 @@
   <div class="cal-legend" aria-hidden="true">
     <span class="scale">
       <span>8 °C sous la normale</span>
-      <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+      <ol class="scale-steps">{% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
       <span>8 °C au-dessus</span>
     </span>
     <span class="cal-key"><i class="cal-rain" style="--pluie: 1"></i>Pluie (grosse goutte : 25 mm ou plus)</span>
