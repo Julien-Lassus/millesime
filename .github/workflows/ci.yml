@@ -1,0 +1,69 @@
+# Intégration continue : qualité du code, déploiement Docker et portabilité du mode local.
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  qualite:
+    name: Qualité (ruff, pytest, ShellCheck)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - name: Dépendances
+        run: uv sync --locked
+      - name: Lint Python
+        run: uv run ruff check src tests && uv run ruff format --check src tests
+      - name: Tests
+        run: uv run pytest -q
+      - name: ShellCheck
+        run: shellcheck -x deploy.sh scripts/*.sh docker/entrypoint.sh
+
+  docker:
+    name: Déploiement Docker (./deploy.sh)
+    needs: qualite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Déploiement, comme le ferait le correcteur
+        run: ./deploy.sh --no-browser
+      - name: L'application répond
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/ | grep -q "Le classement"
+          curl -fsS http://127.0.0.1:8000/api/millesimes/2026 > /dev/null
+      - name: Journaux du conteneur
+        if: always()
+        run: docker logs millesime || true
+      - name: Arrêt
+        run: ./deploy.sh --stop
+
+  local:
+    name: Mode local sans Docker (${{ matrix.os }})
+    needs: qualite
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash   # Git Bash sous Windows
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Déploiement en mode local
+        run: ./deploy.sh --local --no-browser --skip-fetch
+      - name: L'application répond
+        run: curl -fsS http://127.0.0.1:8000/health
+      - name: Journaux
+        if: always()
+        run: cat logs/millesime.log || true
+      - name: Arrêt
+        run: ./deploy.sh --stop
