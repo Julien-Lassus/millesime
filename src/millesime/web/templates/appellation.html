@@ -63,18 +63,13 @@
     <h2 id="titre-bandes">La chaleur de chaque saison depuis {{ bandes[0].annee }}</h2>
     <p>Une bande par saison : bleue plus fraîche, rouge plus chaude que la normale 1991-2020. Cliquez pour changer de millésime.</p>
   </div>
-  <ol class="stripes" aria-label="Saisons de {{ bandes[0].annee }} à {{ bandes[-1].annee }}">
-    {% for b in bandes %}
-    <li>
-      <a href="/appellation/{{ app.id }}?annee={{ b.annee }}"
-         class="stripe {{ b.z | stripe }}{% if b.annee == annee %} is-current{% endif %}"
-         title="{{ b.annee }} : indice de Huglin {{ b.huglin | num }}, {{ b.z | ecart }}"
-         {% if b.annee == annee %}aria-current="true"{% endif %}>
-        <span class="visually-hidden">{{ b.annee }}, {{ b.z | ecart }}</span>
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
+  {# Une seule zone cliquable : les bandes font 4 à 13 px de large, trop étroites pour être
+     chacune une cible tactile. Le sélecteur de millésime reste l'accès au clavier. #}
+  <div class="stripes" role="img" data-app="{{ app.id }}"
+       data-annees="{{ bandes | map(attribute='annee') | join(',') }}"
+       aria-label="Chaleur de chaque saison de {{ bandes[0].annee }} à {{ bandes[-1].annee }} ; {{ annee }} est encadrée. Le sélecteur de millésime permet de changer d'année.">
+    {% for b in bandes %}<span class="stripe {{ b.z | stripe }}{% if b.annee == annee %} is-current{% endif %}" title="{{ b.annee }} : indice de Huglin {{ b.huglin | num }}, {{ b.z | ecart }}"></span>{% endfor %}
+  </div>
   <div class="stripes-axis" aria-hidden="true">
     <span>{{ bandes[0].annee }}</span><span>{{ bandes[-1].annee }}</span>
   </div>
