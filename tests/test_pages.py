@@ -107,3 +107,12 @@ def test_phrases_du_titre():
     first, second = hero_sentences(resume)
     assert first == "La saison 2026 est la plus chaude depuis 1950 dans 18 appellations sur 21."
     assert second == "Elle ressemble d'abord à 2003 (9 appellations sur 21)."
+
+
+def test_compression_et_cache(client):
+    r = client.get("/", headers={"Accept-Encoding": "gzip"})
+    assert r.headers.get("content-encoding") == "gzip"
+    assert (
+        "immutable" in client.get("/static/vendor/maplibre-gl-5.24.1.css").headers["cache-control"]
+    )
+    assert "max-age=86400" in client.get("/static/css/millesime.css").headers["cache-control"]
