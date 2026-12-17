@@ -65,6 +65,7 @@ class DataStore:
     daily: pd.DataFrame
     status: dict
     references: pd.DataFrame
+    portraits: pd.DataFrame
     status_mtime: float = 0.0
 
     # ------------------------------------------------------------------ chargement
@@ -87,6 +88,11 @@ class DataStore:
         )
         refs_path = settings.reference_vintages_file
         references = pd.read_csv(refs_path) if refs_path.exists() else pd.DataFrame()
+        portraits = (
+            pd.read_csv(settings.portraits_file, dtype=str, keep_default_na=False)
+            if settings.portraits_file.exists()
+            else pd.DataFrame(columns=["id"])
+        )
         logger.info(
             "Données chargées : %d appellations, %d saisons (%s)",
             len(appellations),
@@ -94,7 +100,7 @@ class DataStore:
             status.get("source"),
         )
         mtime = settings.status_file.stat().st_mtime if settings.status_file.exists() else 0.0
-        return cls(appellations, indicators, daily, status, references, mtime)
+        return cls(appellations, indicators, daily, status, references, portraits, mtime)
 
     def is_stale(self, settings: Settings) -> bool:
         """Vrai si le pipeline a produit de nouvelles données depuis le chargement."""
@@ -169,6 +175,11 @@ class DataStore:
                 "lon": float(m["lon"]),
             }
         )
+
+    def portrait(self, app_id: str) -> dict | None:
+        """Cépages, sols, surface… (config/appellations_portraits.csv, source citée)."""
+        hit = self.portraits[self.portraits["id"] == app_id]
+        return None if hit.empty else hit.iloc[0].to_dict()
 
     def appellation_years(self, app_id: str) -> list[int]:
         self._meta(app_id)
