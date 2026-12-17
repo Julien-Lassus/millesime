@@ -298,6 +298,35 @@ html { overflow-x: clip; }
   color: var(--ink); font: inherit; font-size: var(--fs-ui); cursor: pointer;
 }
 .map-reset:hover, .map-metric button:hover { color: var(--ink); }
+/* Rosaces de saison */
+.rose-layer { position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; pointer-events: none; }
+.rose { pointer-events: auto; cursor: pointer; outline: none; }
+.rose-paper { fill: var(--surface); fill-opacity: 0.7; }
+.rose-petal { stroke: var(--surface); stroke-width: 0.8; stroke-linejoin: round; }
+.pm4 { fill: var(--d-m4); } .pm3 { fill: var(--d-m3); } .pm2 { fill: var(--d-m2); } .pm1 { fill: var(--d-m1); } .p0 { fill: var(--d-0); } .p1 { fill: var(--d-1); } .p2 { fill: var(--d-2); } .p3 { fill: var(--d-3); } .p4 { fill: var(--d-4); } 
+.rose-halo { fill: none; stroke: var(--surface); stroke-width: 2.6; }
+.rose-normal { fill: none; stroke: var(--ink); stroke-width: 1; }
+.rose:hover .rose-normal, .rose:focus-visible .rose-normal, .rose.is-selected .rose-normal { stroke-width: 2.2; }
+.rose-score { stroke: var(--surface); stroke-width: 2; }
+.rose-score.s1 { fill: var(--score-1); } .rose-score.s2 { fill: var(--score-2); }
+.rose-score.s3 { fill: var(--score-3); } .rose-score.s4 { fill: var(--score-4); }
+.rose.is-selected .rose-score, .rose:focus-visible .rose-score { stroke: var(--ink); }
+.rose-value { font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.rose-value.s3, .rose-value.s4 { fill: var(--paper); }
+.rose-label {
+  display: none; font-family: var(--font-display); font-size: 12.5px; dominant-baseline: central;
+  fill: var(--ink); stroke: var(--paper); stroke-width: 3px; paint-order: stroke; stroke-linejoin: round;
+}
+.rose-label.is-labelled, .rose-label.is-hovered, .rose-label.is-selected { display: block; }
+.rose-leaders line { stroke: var(--ink); stroke-width: 0.7; opacity: 0.55; }
+.rose-leaders circle { fill: var(--ink); }
+.rose-months { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.rose-key { width: 76px; height: 52px; flex: none; }
+.rose-key text { font-size: 9px; fill: var(--ink-2); }
+.map-legend-text { display: flex; flex-direction: column; gap: 2px; }
+.map-legend-text .scale { margin: 0; white-space: nowrap; }
+.map-legend-text .scale-steps li { width: 16px; }
+
 /* Contrôles MapLibre accordés au thème */
 .maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--rule); box-shadow: none !important; }
 .maplibregl-ctrl-group button + button { border-top-color: var(--rule); }
@@ -403,6 +432,71 @@ main > .verdict { margin-top: 40px; }
 .contrib-fill.neg { right: 50%; background: var(--ink-2); border-radius: 3px 0 0 3px; }
 .contrib-pts { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
+/* --- Calendrier de la saison -------------------------------------------------------- */
+.cal { display: grid; gap: 3px; }
+.cal-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: center; gap: 12px; }
+.cal-month { font-family: var(--font-display); font-size: var(--fs-ui); }
+.cal-days { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 2px; }
+.cal-day { position: relative; display: block; height: 34px; border-radius: 2px; }
+.cal-rain { position: absolute; left: 50%; bottom: 0; width: 3px; transform: translateX(-50%); background: var(--ink); border-radius: 2px 2px 0 0; }
+.cal-day.is-hot { box-shadow: inset 0 0 0 2px var(--ink); }
+.cal-day.is-frost::after { content: ""; position: absolute; left: 50%; top: 4px; width: 6px; height: 6px; transform: translateX(-50%); border-radius: 50%; background: var(--surface); border: 1.5px solid var(--ink); }
+.cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 14px; font-size: var(--fs-small); color: var(--ink-2); }
+.cal-legend .scale { margin: 0; }
+.cal-key { display: inline-flex; align-items: center; gap: 8px; }
+.cal-key .cal-day { width: 14px; height: 22px; }
+.cal-table { margin-top: 16px; font-size: var(--fs-ui); overflow-x: auto; }
+.cal-table summary { cursor: pointer; color: var(--wine); }
+
+/* --- Portrait de l'appellation ------------------------------------------------------- */
+.portrait { display: grid; grid-template-columns: minmax(0, 1fr) minmax(180px, 280px); gap: clamp(24px, 5vw, 72px); align-items: start; }
+.portrait h2 { margin-bottom: 14px; }
+.portrait-lede { font-size: var(--fs-lede); line-height: 1.4; max-width: 36ch; }
+.portrait-facts { margin: 20px 0 14px; border-top: 1px solid var(--rule); font-size: var(--fs-ui); }
+.portrait-facts div { display: grid; grid-template-columns: 8rem minmax(0, 1fr); gap: 16px; padding-block: 9px; border-bottom: 1px solid var(--rule); }
+.portrait-facts dt { color: var(--ink-2); }
+.portrait-facts dd { margin: 0; }
+.portrait-source { font-size: var(--fs-small); color: var(--ink-2); }
+.portrait-source a { color: inherit; }
+.locator { margin: 0; text-align: center; }
+.locator svg { width: 100%; height: auto; }
+.locator-land { fill: var(--surface); stroke: var(--axis); stroke-width: 1; stroke-linejoin: round; }
+.locator-halo { fill: var(--wine); opacity: 0.18; }
+.locator-dot { fill: var(--wine); }
+.locator figcaption { font-size: var(--fs-small); color: var(--ink-2); margin-top: 8px; }
+
+/* --- Boutons et « Ma cave en primeur » ------------------------------------------------ */
+.button {
+  padding: 8px 16px; border: 1px solid var(--wine); border-radius: 999px; cursor: pointer;
+  background: var(--wine); color: var(--surface); font: inherit; font-size: var(--fs-ui); font-weight: 600;
+}
+.button:disabled { background: var(--wine-wash); border-color: var(--wine-wash); color: var(--ink); cursor: default; }
+.button-quiet { background: none; border-color: var(--axis); color: var(--ink); font-weight: 400; }
+main > .cave { margin-top: 48px; }
+.cave-title { font-family: var(--font-display); font-size: var(--fs-h1); font-variation-settings: "opsz" 44; margin-bottom: 12px; }
+.cave-tools, .cave-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 28px; margin-block: 20px; }
+.cave-field { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-small); color: var(--ink-2); }
+.cave-add-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.cave input:not([type="range"]), .cave select {
+  font: inherit; font-size: var(--fs-ui); color: var(--ink); background: var(--surface);
+  border: 1px solid var(--axis); border-radius: 4px; padding: 7px 10px; max-width: 100%;
+}
+.cave input[type="range"] { width: 130px; accent-color: var(--wine); }
+.cave-table input[type="number"] { width: 7rem; }
+.cave-table .num { padding-right: 18px; }
+.cave-sub { display: block; font-size: var(--fs-small); color: var(--ink-2); }
+.cave-empty { padding-block: 32px; border-block: 1px solid var(--rule); }
+.cave-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(24px, 5vw, 64px); margin-block: 36px; }
+.cave-summary h2 { font-size: 1.375rem; margin-bottom: 10px; }
+.cave-score span:first-child { font-size: 4rem; font-weight: 600; line-height: 1; letter-spacing: -0.03em; }
+.cave-alerts { padding-left: 1.1em; font-size: var(--fs-ui); }
+.cave-regions { list-style: none; margin: 0; padding: 0; font-size: var(--fs-ui); }
+.cave-regions li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) 4ch; align-items: center; gap: 12px; padding-block: 6px; }
+.cave-bar { height: 8px; background: var(--grid); border-radius: 4px; overflow: hidden; }
+.cave-bar span { display: block; height: 100%; background: var(--score-3); border-radius: 4px; }
+.cave-share { text-align: right; font-variant-numeric: tabular-nums; }
+.cave-note { font-size: var(--fs-small); max-width: var(--measure); }
+
 /* --- Méthode et 404 ------------------------------------------------------------------ */
 .prose { max-width: var(--measure); margin-block: 48px 96px; }
 .prose h1 { font-family: var(--font-display); font-size: var(--fs-h1); font-variation-settings: "opsz" 44; margin-bottom: 20px; }
@@ -438,5 +532,18 @@ main > .verdict { margin-top: 40px; }
   .contrib { grid-template-columns: minmax(0, 1fr) 4ch; }
   .contrib-bar { grid-column: 1 / 3; grid-row: 2; }
   .masthead { flex-wrap: wrap; }
+  .cave-summary { grid-template-columns: minmax(0, 1fr); }
+  .cave-table thead { display: none; }
+  .cave-table, .cave-table tbody, .cave-table tr { display: block; }
+  .cave-table tr { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding-block: 12px; border-bottom: 1px solid var(--rule); }
+  .cave-table th, .cave-table td { border: 0; padding: 0; }
+  .cave-table th { flex: 1 0 100%; }
+  .cave-table td:nth-child(2)::before { content: "Score "; }
+  .cave-table .cave-bottles::after { content: " bouteilles"; }
+  .portrait { grid-template-columns: minmax(0, 1fr); }
+  .locator { max-width: 240px; }
+  .portrait-facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .cal-row { grid-template-columns: minmax(0, 1fr); gap: 2px; margin-bottom: 6px; }
+  .cal-days { gap: 1px; }
   .data-table .num { padding-right: 10px; }
 }

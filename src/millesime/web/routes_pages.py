@@ -13,6 +13,7 @@ from millesime import __version__
 from millesime.analytics.score import PARAMS, VERDICTS
 from millesime.etl.transform import INDICATEURS
 from millesime.web.data import DataStore, NotFoundError
+from millesime.web.locator import locator
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -61,6 +62,18 @@ def stripe_class(z: float | None) -> str:
     return f"d{step}".replace("-", "m")
 
 
+def day_class(ecart: float | None) -> str:
+    """Couleur d'un jour du calendrier : 9 pas de 2 °C autour de la normale du mois."""
+    if ecart is None:
+        return "d-na"
+    step = max(-4, min(4, round(ecart / 2)))
+    return f"d{step}".replace("-", "m")
+
+
+def mois_nom(numero: int) -> str:
+    return MOIS[numero - 1]
+
+
 def ecart_texte(z: float | None) -> str:
     if z is None:
         return "non disponible"
@@ -76,7 +89,13 @@ def ecart_texte(z: float | None) -> str:
 
 
 templates.env.filters.update(
-    num=fr_num, signed=fr_signed, fr_date=fr_date, stripe=stripe_class, ecart=ecart_texte
+    num=fr_num,
+    signed=fr_signed,
+    fr_date=fr_date,
+    stripe=stripe_class,
+    ecart=ecart_texte,
+    jour=day_class,
+    mois=mois_nom,
 )
 templates.env.globals.update(
     version=__version__, verdict_rank=VERDICT_RANK, verdicts_ordre=VERDICTS
@@ -180,8 +199,18 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
         bandes=store.stripes(app_id),
         courbes=store.heat_curves(app_id, [annee, *voisins]),
         voisins=voisins,
+        calendrier=store.calendar(app_id, annee),
+        portrait=store.portrait(app_id),
+        situation=locator(saison["appellation"]["lat"], saison["appellation"]["lon"]),
     )
     return templates.TemplateResponse(request, "appellation.html", ctx)
+
+
+@router.get("/cave", response_class=HTMLResponse)
+def cave(request: Request) -> HTMLResponse:
+    store = _store(request)
+    ctx = _context(request, classement=store.ranking(store.latest_year))
+    return templates.TemplateResponse(request, "cave.html", ctx)
 
 
 @router.get("/methode", response_class=HTMLResponse)
