@@ -65,6 +65,7 @@ class DataStore:
     daily: pd.DataFrame
     status: dict
     references: pd.DataFrame
+    portraits: pd.DataFrame
     status_mtime: float = 0.0
 
     # ------------------------------------------------------------------ chargement
@@ -87,6 +88,11 @@ class DataStore:
         )
         refs_path = settings.reference_vintages_file
         references = pd.read_csv(refs_path) if refs_path.exists() else pd.DataFrame()
+        portraits = (
+            pd.read_csv(settings.portraits_file, dtype=str, keep_default_na=False)
+            if settings.portraits_file.exists()
+            else pd.DataFrame(columns=["id"])
+        )
         logger.info(
             "Données chargées : %d appellations, %d saisons (%s)",
             len(appellations),
@@ -94,7 +100,7 @@ class DataStore:
             status.get("source"),
         )
         mtime = settings.status_file.stat().st_mtime if settings.status_file.exists() else 0.0
-        return cls(appellations, indicators, daily, status, references, mtime)
+        return cls(appellations, indicators, daily, status, references, portraits, mtime)
 
     def is_stale(self, settings: Settings) -> bool:
         """Vrai si le pipeline a produit de nouvelles données depuis le chargement."""
@@ -169,6 +175,11 @@ class DataStore:
                 "lon": float(m["lon"]),
             }
         )
+
+    def portrait(self, app_id: str) -> dict | None:
+        """Cépages, sols, surface… (config/appellations_portraits.csv, source citée)."""
+        hit = self.portraits[self.portraits["id"] == app_id]
+        return None if hit.empty else hit.iloc[0].to_dict()
 
     def appellation_years(self, app_id: str) -> list[int]:
         self._meta(app_id)
@@ -310,6 +321,7 @@ class DataStore:
             key: self.indicators.pivot(index="appellation", columns="annee", values=col)
             for key, col in (("z", "z_huglin"), ("huglin", "huglin"), ("score", "score"))
         }
+        monthly = self._monthly_anomalies()
         rows = []
         for _, m in self.appellations.iterrows():
             row = {
@@ -319,11 +331,26 @@ class DataStore:
                 "lat": float(m["lat"]),
                 "lon": float(m["lon"]),
             }
+            row["mois"] = [monthly.get((m["id"], y)) for y in years]
             for key, piv in pivots.items():
                 values = piv.loc[m["id"]].reindex(years) if m["id"] in piv.index else None
                 row[key] = list(values.values) if values is not None else [None] * len(years)
             rows.append(row)
         return _clean({"annees": years, "appellations": rows})
+
+    def _monthly_anomalies(self) -> dict[tuple[str, int], list[float | None]]:
+        """Par appellation et saison, l'écart (°C) de la maximale moyenne de chaque mois,
+        d'avril à septembre, à la moyenne 1991-2020 du même mois (rosaces de la carte)."""
+        d = self.daily[self.daily["date"].dt.month.between(4, 9)]
+        keys = [d["appellation"], d["date"].dt.year, d["date"].dt.month]
+        means = d["tmax"].groupby(keys).mean()
+        means.index.names = ["appellation", "annee", "mois"]
+        ref = means[means.index.get_level_values("annee").isin(range(1991, 2021))]
+        ref = ref if not ref.empty else means
+        normals = ref.groupby(["appellation", "mois"]).mean()
+        table = (means - normals).unstack("mois").reindex(columns=range(4, 10))
+        rows = zip(table.index, table.values, strict=True)
+        return {(app, int(year)): list(values) for (app, year), values in rows}
 
     def heat_curves(self, app_id: str, years: list[int]) -> dict:
         """Chaleur cumulée jour après jour pour quelques saisons + enveloppe de la normale."""
@@ -345,6 +372,47 @@ class DataStore:
                 "n_saisons": int(ref["annee"].nunique()),
             }
         return _clean({"courbes": curves, "normale": envelope})
+
+    def calendar(self, app_id: str, annee: int) -> list[dict]:
+        """La saison jour par jour : un bloc par mois, d'avril à septembre.
+
+        La température maximale de chaque jour est comparée à la moyenne 1991-2020 du même
+        mois pour l'appellation. Les jours pas encore connus sont absents.
+        """
+        self._meta(app_id)
+        d = self.daily[self.daily["appellation"] == app_id]
+        year, month = d["date"].dt.year, d["date"].dt.month
+        normals = d[year.between(1991, 2020)].groupby(d["date"].dt.month)["tmax"].mean()
+        if normals.empty:  # historique de référence absent : moyenne de tout ce qui existe
+            normals = d.groupby(month)["tmax"].mean()
+        season = d[(year == annee) & month.between(4, 9)].sort_values("date")
+        months = []
+        for num, rows in season.groupby(season["date"].dt.month):
+            normal = float(normals.get(num, rows["tmax"].mean()))
+            days = [
+                {
+                    "jour": r.date.day,
+                    "tmax": r.tmax,
+                    "tmin": r.tmin,
+                    "pluie": r.pluie,
+                    "ecart": r.tmax - normal,
+                    "canicule": r.tmax >= 35,
+                    "gel": num in (4, 5) and r.tmin <= 0,
+                }
+                for r in rows.itertuples()
+            ]
+            months.append(
+                {
+                    "mois": int(num),
+                    "jours": days,
+                    "tmax_moyenne": rows["tmax"].mean(),
+                    "tmax_normale": normal,
+                    "pluie": rows["pluie"].sum(),
+                    "canicule": sum(j["canicule"] for j in days),
+                    "gel": sum(j["gel"] for j in days),
+                }
+            )
+        return _clean(months)
 
     def method(self) -> dict:
         """Paramètres de la méthode, affichés sur la page « Méthode »."""

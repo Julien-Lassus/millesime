@@ -87,10 +87,20 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **Historique** : **1991-2026 complet** (756 saisons). La plage 1950-1990 est en cours,
   détachée de la session : `nohup bash logs/backfill_detache.sh >> logs/backfill.log 2>&1 &`.
   Elle reprend toute seule ; la relancer si elle s'arrête (quota ou erreurs réseau).
+- **PR #11** : bonus de déficit hydrique modéré dans le score. Validation 1991-2024 : Spearman
+  0,47 à Bordeaux (79 % de paires bien ordonnées), 0,08 en Bourgogne (48 %, pas de signal).
+  48 tests. Les chiffres provisoires 2012-2024 étaient trop optimistes.
+- **PR #13, #14, #16** : calendrier de la saison sur la fiche, portraits d'appellation
+  (`config/appellations_portraits.csv`, source Wikipédia) avec carte de situation, page
+  « Ma cave en primeur » (`/cave`, `static/js/cave.js`, localStorage).
+- **PR #15** : CI macOS sur `macos-15-intel` (les runners ARM annulaient le job), setup-uv v7.
+- **PR #17** : écart-type minimal de 2,5 jours pour la canicule (Muscadet 2026 : 23, moyenne 45).
+- Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
+  un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
 - **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
-  `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte`) : README détaillé et
-  `scripts/build_report.sh`. Elle attend les captures et le rapport. Si le worktree a disparu :
-  `git worktree prune`, puis `git checkout feature/docs`.
+  `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte`) : README,
+  `scripts/build_report.sh` et brouillon complet de `docs/rapport/rapport.md`. Il manque les
+  captures. Si le worktree a disparu : `git worktree prune`, puis `git checkout feature/docs`.
 
 ### Reste à faire, dans l'ordre
 
@@ -98,27 +108,17 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
    `find data/raw -name '*.json' | wc -l` (cible : 21 × 77 = 1 617).
 2. Figer la copie de secours : `uv run python -m millesime.etl --update-snapshot`, puis
    commiter `data/snapshot/daily.csv.gz` (sur une branche, puis PR).
-3. Refaire la validation (`uv run python -m millesime.analytics.backtest`) et, si besoin,
-   ajuster `PARAMS` dans `analytics/score.py` sans surapprendre. Résultat provisoire sur
-   2012-2024 : Spearman de 0,66 et 100 % de paires bien ordonnées à Bordeaux, Spearman de 0,16
-   en Bourgogne.
-4. Prendre les captures avec Chrome DevTools MCP et les placer dans `docs/img/`
-   (dont `accueil.png`, référencée par le README).
-5. Rédiger le rapport `docs/rapport/rapport.md`, puis le générer avec
-   `bash scripts/build_report.sh`. Plan :
-   1. Résumé.
-   2. Problème business (primeurs, décision avant les notes, climat).
-   3. Utilisateurs (persona, user stories, MVP).
-   4. Solution (captures).
-   5. Données et méthode, avec la validation.
-   6. Industrialisation (Docker, Bash, réseau et permissions, portabilité, GitFlow, CI).
-   7. Résultat phare : « 2026, un nouveau 2003 ? »
-   8. Limites.
-
-   Faits sourcés déjà trouvés : exportations de vins et spiritueux en 2025 de 14,3 Md€
-   (FEVS, en baisse de 8 %) ; vendanges 24 jours plus tôt qu'en 1970 (ministère de la
-   Transition écologique, indicateur INRAE). Les primeurs se vendent d'avril à juillet,
-   en barriques, avant la mise en bouteille.
+3. ~~Validation et réglage du score~~ : fait (PR #11).
+4. Après la récupération complète seulement (les textes de l'app citent la première année),
+   prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
+   `uv run python -m millesime.etl` avant, pour éviter le bandeau « copie de secours ».
+5. Relire le rapport : revérifier le record de chaleur des 21 appellations et « 2003 est le plus
+   proche » avec l'historique depuis 1950, ajouter le nom de la collègue, puis générer avec
+   `bash scripts/build_report.sh`.
 6. Fusionner `feature/docs`, puis faire la release : PR de `develop` vers `main` et tag `v1.0.0`.
 7. Test final : `git clone` dans un dossier vierge, puis `./deploy.sh`, avec et sans Docker.
 8. Envoi au prof : lien GitHub, README et PDF.
+
+### Points à trancher
+
+- Avec `--skip-fetch`, le bandeau dit à tort que l'API n'a pas répondu.

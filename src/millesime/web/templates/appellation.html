@@ -35,8 +35,34 @@
       {% if not saison.complete %}Saison en cours, données jusqu'au {{ saison.date_fin | fr_date }}.{% endif %}
       {% if saison.reference %}Note {{ saison.reference.source }} : {{ saison.reference.note }} sur 10.{% endif %}
     </p>
+    <button type="button" class="button" data-cave-add data-app="{{ app.id }}" data-annee="{{ annee }}">Ajouter à ma cave</button>
   </div>
 </section>
+
+{% if portrait %}
+<section class="portrait" aria-labelledby="titre-portrait">
+  <div class="portrait-text">
+    <h2 id="titre-portrait">Portrait de l'appellation</h2>
+    <p class="portrait-lede">{{ portrait.repere }}</p>
+    <dl class="portrait-facts">
+      <div><dt>Vins</dt><dd>{{ portrait.couleurs }}</dd></div>
+      <div><dt>Cépages</dt><dd>{{ portrait.cepages }}</dd></div>
+      {% if portrait.sols %}<div><dt>Sols</dt><dd>{{ portrait.sols }}</dd></div>{% endif %}
+      {% if portrait.superficie_ha %}<div><dt>Surface</dt><dd>{{ portrait.superficie_ha | int | num }} hectares{% if portrait.annee_superficie %} ({{ portrait.annee_superficie }}){% endif %}</dd></div>{% endif %}
+      {% if portrait.reconnaissance %}<div><dt>Reconnue le</dt><dd>{{ portrait.reconnaissance }}</dd></div>{% endif %}
+    </dl>
+    <p class="portrait-source">D'après <a href="{{ portrait.source }}">l'article de Wikipédia</a> (CC BY-SA 4.0), consulté le {{ portrait.consulte_le | fr_date }}.</p>
+  </div>
+  <figure class="locator">
+    <svg viewBox="-6 -6 {{ situation.size + 12 }} {{ situation.size + 12 }}" role="img" aria-label="{{ app.nom }} sur la carte de France">
+      <path class="locator-land" d="{{ situation.path }}"/>
+      <circle class="locator-halo" cx="{{ situation.x }}" cy="{{ situation.y }}" r="11"/>
+      <circle class="locator-dot" cx="{{ situation.x }}" cy="{{ situation.y }}" r="4.5"/>
+    </svg>
+    <figcaption>{{ app.commune }} ({{ app.departement }})</figcaption>
+  </figure>
+</section>
+{% endif %}
 
 <section class="voisins" aria-labelledby="titre-voisins">
   <h2 id="titre-voisins">{{ annee }} ressemble à</h2>
@@ -73,6 +99,68 @@
   <div class="stripes-axis" aria-hidden="true">
     <span>{{ bandes[0].annee }}</span><span>{{ bandes[-1].annee }}</span>
   </div>
+</section>
+
+<section class="calendar" aria-labelledby="titre-calendrier">
+  <div class="section-head">
+    <h2 id="titre-calendrier">La saison {{ annee }} jour par jour</h2>
+    <p>
+      La couleur compare la température maximale du jour à la moyenne 1991-2020 du même mois.
+      Survolez une case pour lire le détail.
+    </p>
+  </div>
+  <div class="cal" aria-hidden="true">
+    {% for m in calendrier %}
+    <div class="cal-row">
+      <span class="cal-month">{{ m.mois | mois }}</span>
+      <div class="cal-days">
+        {% for j in m.jours %}
+        <span class="cal-day {{ j.ecart | jour }}{% if j.canicule %} is-hot{% endif %}{% if j.gel %} is-frost{% endif %}"
+              title="{{ '1er' if j.jour == 1 else j.jour }} {{ m.mois | mois }} : de {{ j.tmin | num }} à {{ j.tmax | num }} °C, {{ j.pluie | num(1) }} mm de pluie{% if j.canicule %}, canicule{% endif %}{% if j.gel %}, gel{% endif %}">
+          {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="height: {{ [j.pluie * 4, 100] | min | round | int }}%"></i>{% endif -%}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cal-legend" aria-hidden="true">
+    <span class="scale">
+      <span>8 °C sous la normale</span>
+      <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+      <span>8 °C au-dessus</span>
+    </span>
+    <span class="cal-key"><span class="cal-day d0"><i class="cal-rain" style="height: 60%"></i></span>Pluie (barre pleine : 25 mm)</span>
+    <span class="cal-key"><span class="cal-day d0 is-hot"></span>35 °C ou plus</span>
+    <span class="cal-key"><span class="cal-day d0 is-frost"></span>Gel</span>
+  </div>
+  <details class="cal-table">
+    <summary>Voir le résumé mois par mois</summary>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Mois</th>
+          <th scope="col" class="num">Maximale moyenne</th>
+          <th scope="col" class="num">Normale</th>
+          <th scope="col" class="num">Pluie (mm)</th>
+          <th scope="col" class="num">Jours ≥ 35 °C</th>
+          <th scope="col" class="num">Jours de gel</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in calendrier %}
+        <tr>
+          <th scope="row">{{ m.mois | mois }}</th>
+          <td class="num">{{ m.tmax_moyenne | num(1) }} °C</td>
+          <td class="num muted">{{ m.tmax_normale | num(1) }} °C</td>
+          <td class="num">{{ m.pluie | num }}</td>
+          <td class="num">{{ m.canicule }}</td>
+          <td class="num">{{ m.gel }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
 </section>
 
 <section class="indicators" aria-labelledby="titre-indicateurs">
