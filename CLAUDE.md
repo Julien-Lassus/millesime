@@ -54,70 +54,85 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - `data_getter.sh` : appels curl vers Open-Meteo, `--latest` ou `--backfill A B` ;
   - `geocode_appellations.sh` ;
   - `install_local.sh` et `run_local.sh` : mode sans Docker ;
-  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic.
+  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic (**sur `feature/docs`**).
 - `docker/entrypoint.sh` : calcule les indicateurs depuis la copie de secours, lance le serveur
   tout de suite et met à jour la dernière saison depuis l'API **en arrière-plan**. L'app
   recharge ses données quand `statut.json` change.
 - `src/millesime/` :
   - `etl/` : extraction, transformation, pipeline (`python -m millesime.etl`) ;
   - `analytics/` : `score.py`, `analogues.py`, `backtest.py` ;
-  - `web/` : FastAPI, Jinja2, `static/js/millesime.js` (ECharts) et `static/js/carte.js`
-    (carte 3D MapLibre).
+  - `web/` : FastAPI et Jinja2.
+    - `static/js/millesime.js` : tapisserie et courbe de chaleur (ECharts) ;
+    - `static/js/carte.js` : carte MapLibre en relief, « rosaces de saison » en SVG ;
+    - `static/js/cave.js` : page `/cave`, sélection gardée en `localStorage` ;
+    - `static/img/` : illustrations SVG originales (grappes, feuilles, sarment, paysage, stades) ;
+    - `locator.py` : carte de situation en SVG sur la page d'appellation.
 - **Données** :
   - Open-Meteo, modèle `era5_seamless` (`era5_land` n'a ni pluie ni évapotranspiration).
     Quota de 10 000 appels par jour ; une saison compte pour environ 13 appels.
   - `data/raw/` (ignoré par git) : un JSON par appellation et par saison.
   - `data/snapshot/daily.csv.gz` : **copie de secours versionnée**, utilisée hors connexion.
   - `config/appellations.csv` : les 21 appellations géocodées.
+  - `config/appellations_portraits.csv` : cépages, sols, surface, d'après Wikipédia (CC BY-SA).
+  - `--update-snapshot` ne recalcule pas les indicateurs : lancer ensuite
+    `uv run python -m millesime.etl`.
   - `config/millesimes_reference.csv` : notes Berry Bros. & Rudd (1991-2024), qui servent
     uniquement à la validation, et uniquement pour les appellations de rouge.
 - **Ressources servies par l'app** (pas de CDN) : ECharts 5.5.1, MapLibre 5.24.1, les polices
   et les GeoJSON de la France. Seuls le fond OpenFreeMap et le relief AWS Terrain Tiles
   viennent d'internet, avec un repli local.
 
+## Design : ce que Julien a validé ou rejeté
+
+- Thème **vigne et vin** partout : le site d'origine a été jugé « trop fade ».
+- **La lisibilité passe avant la décoration.** Des grains de raisin à la place des cases ont été
+  essayés puis retirés (« ça manque de clarté »). Les graphiques restent plats.
+- Couleurs de chaleur : vert (plus frais) → pourpre (plus chaud), 5 niveaux francs (tokens `--d-*`
+  de `millesime.css`), communs à la tapisserie, au calendrier et aux rosaces.
+- Carte : le fond en relief plaît. Les colonnes 3D rouges ont été remplacées par les rosaces.
+
+## Pièges connus
+
+- CSS et JS sont en cache un jour (`?v=0.1.0`) : recharger sans le cache (Cmd+Maj+R).
+- Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent` : un clic sur
+  la carte était cassé sans que les clics simulés le montrent.
+- `gh pr checks --watch` peut rendre un code 0 alors qu'un job est annulé : vérifier que les
+  **5 jobs** sont `SUCCESS` avant de fusionner (`gh pr view N --json statusCheckRollup`).
+
 ## Suivi (mettre à jour à chaque session)
 
 ### Fait au 17/12/2026
 
-- PR #1 à #9 fusionnées dans `develop` : données et ETL, API, site, déploiement, CI, validation,
-  démarrage immédiat avec mise à jour en arrière-plan, carte 3D, corrections de l'audit Chrome.
-- **CI GitHub Actions verte** : qualité, Docker, et mode local sous Ubuntu, macOS et Windows.
-- **Tests** : 47 tests pytest ; ShellCheck sans avertissement.
-- **Audit Chrome DevTools** : Lighthouse 100/100/100 (accueil, fiche, Méthode) ; LCP 0,9 s.
-- **Historique** : **1991-2026 complet** (756 saisons). La plage 1950-1990 est en cours,
-  détachée de la session : `nohup bash logs/backfill_detache.sh >> logs/backfill.log 2>&1 &`.
-  Elle reprend toute seule ; la relancer si elle s'arrête (quota ou erreurs réseau).
-- **PR #11** : bonus de déficit hydrique modéré dans le score. Validation 1991-2024 : Spearman
-  0,47 à Bordeaux (79 % de paires bien ordonnées), 0,08 en Bourgogne (48 %, pas de signal).
-  48 tests. Les chiffres provisoires 2012-2024 étaient trop optimistes.
-- **PR #13, #14, #16** : calendrier de la saison sur la fiche, portraits d'appellation
-  (`config/appellations_portraits.csv`, source Wikipédia) avec carte de situation, page
-  « Ma cave en primeur » (`/cave`, `static/js/cave.js`, localStorage).
-- **PR #15** : CI macOS sur `macos-15-intel` (les runners ARM annulaient le job), setup-uv v7.
-- **PR #17** : écart-type minimal de 2,5 jours pour la canicule (Muscadet 2026 : 23, moyenne 45).
-- Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
-  un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
-- **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
-  `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte`) : README,
-  `scripts/build_report.sh` et brouillon complet de `docs/rapport/rapport.md`. Il manque les
-  captures. Si le worktree a disparu : `git worktree prune`, puis `git checkout feature/docs`.
+- PR #1 à #24 fusionnées dans `develop`. **CI verte** : qualité, Docker, et mode local sous
+  Ubuntu, macOS (`macos-15-intel`) et Windows.
+- **Tests** : 55 tests pytest ; ShellCheck sans avertissement.
+- **Données** : historique complet 1950-2026 (21 × 77 = 1 617 saisons), copie de secours
+  comprise (PR #23). Plus aucune récupération en cours.
+- **Score** : validation 1991-2024, Spearman 0,47 à Bordeaux (79 % de paires bien ordonnées),
+  0,08 en Bourgogne (48 %, pas de signal). Bonus de déficit hydrique modéré (PR #11) et
+  écart-type minimal de 2,5 jours pour la canicule (PR #17).
+- **2026** : record de chaleur depuis 1950 dans les 21 appellations ; 2003 est le plus proche
+  (10 sur 21). Bandol 67, Champagne 66, Muscadet 23.
+- **Site** : accueil (carte, tapisserie, classement), page d'appellation illustrée (étiquette,
+  cycle de la vigne, portrait, millésimes voisins en bouteilles, calendrier), `/cave`,
+  `/methode`, API sous `/docs`.
+- **Branche `feature/docs`** (non fusionnée) : README, `scripts/build_report.sh` et brouillon de
+  `docs/rapport/rapport.md`. Son worktree est dans
+  `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte` ; s'il a disparu :
+  `git worktree prune`, puis `git checkout feature/docs`.
 
 ### Reste à faire, dans l'ordre
 
-1. Vérifier la fin de la récupération : `tail logs/backfill.log` et
-   `find data/raw -name '*.json' | wc -l` (cible : 21 × 77 = 1 617).
-2. Figer la copie de secours : `uv run python -m millesime.etl --update-snapshot`, puis
-   commiter `data/snapshot/daily.csv.gz` (sur une branche, puis PR).
-3. ~~Validation et réglage du score~~ : fait (PR #11).
-4. Après la récupération complète seulement (les textes de l'app citent la première année),
-   prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
+1. Faire valider le design actuel par Julien (dernier changement : PR #24, graphiques plats).
+2. Prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
    `uv run python -m millesime.etl` avant, pour éviter le bandeau « copie de secours ».
-5. Relire le rapport : revérifier le record de chaleur des 21 appellations et « 2003 est le plus
-   proche » avec l'historique depuis 1950, ajouter le nom de la collègue, puis générer avec
-   `bash scripts/build_report.sh`.
-6. Fusionner `feature/docs`, puis faire la release : PR de `develop` vers `main` et tag `v1.0.0`.
-7. Test final : `git clone` dans un dossier vierge, puis `./deploy.sh`, avec et sans Docker.
-8. Envoi au prof : lien GitHub, README et PDF.
+3. Relire le README et le rapport : ils doivent décrire le design actuel ; revérifier le tableau
+   « normale, 2003, 2026 » avec l'historique complet ; **ajouter le nom de la collègue**
+   (demandé, pas encore donné). Puis `bash scripts/build_report.sh`.
+4. Relancer l'audit Lighthouse (le 100/100/100 date d'avant la refonte visuelle).
+5. Fusionner `feature/docs`, puis faire la release : PR de `develop` vers `main` et tag `v1.0.0`.
+6. Test final : `git clone` dans un dossier vierge, puis `./deploy.sh`, avec et sans Docker.
+7. Envoi au prof : lien GitHub, README et PDF.
 
 ### Points à trancher
 
