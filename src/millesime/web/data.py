@@ -321,6 +321,7 @@ class DataStore:
             key: self.indicators.pivot(index="appellation", columns="annee", values=col)
             for key, col in (("z", "z_huglin"), ("huglin", "huglin"), ("score", "score"))
         }
+        monthly = self._monthly_anomalies()
         rows = []
         for _, m in self.appellations.iterrows():
             row = {
@@ -330,11 +331,26 @@ class DataStore:
                 "lat": float(m["lat"]),
                 "lon": float(m["lon"]),
             }
+            row["mois"] = [monthly.get((m["id"], y)) for y in years]
             for key, piv in pivots.items():
                 values = piv.loc[m["id"]].reindex(years) if m["id"] in piv.index else None
                 row[key] = list(values.values) if values is not None else [None] * len(years)
             rows.append(row)
         return _clean({"annees": years, "appellations": rows})
+
+    def _monthly_anomalies(self) -> dict[tuple[str, int], list[float | None]]:
+        """Par appellation et saison, l'écart (°C) de la maximale moyenne de chaque mois,
+        d'avril à septembre, à la moyenne 1991-2020 du même mois (rosaces de la carte)."""
+        d = self.daily[self.daily["date"].dt.month.between(4, 9)]
+        keys = [d["appellation"], d["date"].dt.year, d["date"].dt.month]
+        means = d["tmax"].groupby(keys).mean()
+        means.index.names = ["appellation", "annee", "mois"]
+        ref = means[means.index.get_level_values("annee").isin(range(1991, 2021))]
+        ref = ref if not ref.empty else means
+        normals = ref.groupby(["appellation", "mois"]).mean()
+        table = (means - normals).unstack("mois").reindex(columns=range(4, 10))
+        rows = zip(table.index, table.values, strict=True)
+        return {(app, int(year)): list(values) for (app, year), values in rows}
 
     def heat_curves(self, app_id: str, years: list[int]) -> dict:
         """Chaleur cumulée jour après jour pour quelques saisons + enveloppe de la normale."""
