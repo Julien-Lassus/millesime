@@ -3,7 +3,14 @@ from fastapi.testclient import TestClient
 
 from millesime.etl.pipeline import run
 from millesime.web.app import create_app
-from millesime.web.routes_pages import fr_date, fr_num, fr_signed, hero_sentences, stripe_class
+from millesime.web.routes_pages import (
+    day_class,
+    fr_date,
+    fr_num,
+    fr_signed,
+    hero_sentences,
+    stripe_class,
+)
 from tests.conftest import make_season, write_raw_json
 
 
@@ -56,6 +63,20 @@ def test_fiche_appellation_et_choix_du_millesime(client):
     assert '<option value="2010" selected>' in r.text
     # Une année inconnue retombe sur le dernier millésime au lieu d'une erreur
     assert '<option value="2026" selected>' in client.get("/appellation/test-sud?annee=1800").text
+
+
+def test_calendrier_jour_par_jour(client):
+    mois = client.app.state.store.calendar("test-sud", 2026)
+    assert [m["mois"] for m in mois] == [4, 5, 6, 7, 8, 9]
+    assert sum(len(m["jours"]) for m in mois) == 183
+    assert not mois[0]["jours"][0]["canicule"]  # tmax constant à 25 °C dans les données
+    assert "La saison 2026 jour par jour" in client.get("/appellation/test-sud").text
+
+
+def test_classes_des_jours():
+    assert day_class(0.4) == "d0"
+    assert day_class(4) == "d2"
+    assert day_class(-20) == "dm4"
 
 
 def test_page_methode(client):
