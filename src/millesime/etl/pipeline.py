@@ -11,8 +11,10 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
 import pandas as pd
 
@@ -22,6 +24,17 @@ from millesime.etl.transform import add_anomalies, compute_indicators
 from millesime.settings import Settings
 
 logger = logging.getLogger("millesime.etl")
+
+# Provenance des données selon l'issue de l'appel à l'API Open-Meteo
+SOURCES = {"ok": "api", "failed": "copie_de_secours", "pending": "mise_a_jour_en_cours"}
+
+
+def _atomic_write(path: Path, write) -> None:
+    """Écrit dans un fichier temporaire puis le renomme : l'application qui lit en
+    parallèle ne voit jamais un fichier à moitié écrit."""
+    tmp = path.with_name(f".{path.name}.tmp")
+    write(tmp)
+    os.replace(tmp, path)
 
 
 def build_daily(settings: Settings) -> pd.DataFrame:
@@ -51,13 +64,18 @@ def run(settings: Settings, fetch_status: str = "ok") -> dict:
     ind = build_indicators(daily, settings)
 
     settings.processed_dir.mkdir(parents=True, exist_ok=True)
-    daily.to_csv(settings.daily_file, index=False, compression="gzip", float_format="%.2f")
-    ind.to_csv(settings.indicators_file, index=False, float_format="%.3f")
+    _atomic_write(
+        settings.daily_file,
+        lambda f: daily.to_csv(f, index=False, compression="gzip", float_format="%.2f"),
+    )
+    _atomic_write(
+        settings.indicators_file, lambda f: ind.to_csv(f, index=False, float_format="%.3f")
+    )
 
     latest_year = int(ind["annee"].max())
     latest = ind[ind["annee"] == latest_year]
     status = {
-        "source": "api" if fetch_status == "ok" else "copie_de_secours",
+        "source": SOURCES[fetch_status],
         "mise_a_jour": datetime.now(UTC).isoformat(timespec="seconds"),
         "derniere_saison": latest_year,
         "saison_complete": bool(latest["complete"].all()),
@@ -66,7 +84,11 @@ def run(settings: Settings, fetch_status: str = "ok") -> dict:
         "annees": [int(ind["annee"].min()), latest_year],
         "n_saisons_reference_min": int(ind["n_saisons_reference"].min()),
     }
-    settings.status_file.write_text(json.dumps(status, ensure_ascii=False, indent=2))
+    # Le statut est écrit en dernier : l'application recharge les données quand il change
+    _atomic_write(
+        settings.status_file,
+        lambda f: f.write_text(json.dumps(status, ensure_ascii=False, indent=2), encoding="utf-8"),
+    )
     logger.info(
         "Écrit : %s (%d lignes), %s (%d saisons)",
         settings.daily_file,
@@ -90,7 +112,7 @@ def update_snapshot(settings: Settings) -> None:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m millesime.etl", description=__doc__)
-    parser.add_argument("--fetch-status", choices=["ok", "failed"], default="ok")
+    parser.add_argument("--fetch-status", choices=list(SOURCES), default="ok")
     parser.add_argument("--update-snapshot", action="store_true")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="[%(levelname)s] %(name)s : %(message)s")

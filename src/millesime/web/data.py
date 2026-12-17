@@ -65,6 +65,7 @@ class DataStore:
     daily: pd.DataFrame
     status: dict
     references: pd.DataFrame
+    status_mtime: float = 0.0
 
     # ------------------------------------------------------------------ chargement
     @classmethod
@@ -92,7 +93,15 @@ class DataStore:
             len(indicators),
             status.get("source"),
         )
-        return cls(appellations, indicators, daily, status, references)
+        mtime = settings.status_file.stat().st_mtime if settings.status_file.exists() else 0.0
+        return cls(appellations, indicators, daily, status, references, mtime)
+
+    def is_stale(self, settings: Settings) -> bool:
+        """Vrai si le pipeline a produit de nouvelles données depuis le chargement."""
+        try:
+            return settings.status_file.stat().st_mtime != self.status_mtime
+        except FileNotFoundError:
+            return False
 
     # ------------------------------------------------------------------ utilitaires
     @property

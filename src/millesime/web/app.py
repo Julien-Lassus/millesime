@@ -23,6 +23,7 @@ from millesime.web.routes_pages import router as pages_router
 from millesime.web.routes_pages import templates
 
 WEB_DIR = Path(__file__).parent
+logger = logging.getLogger("millesime.web")
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -71,6 +72,23 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "message": message,
         }
         return templates.TemplateResponse(request, "404.html", ctx, status_code=404)
+
+    @app.middleware("http")
+    async def reload_data(request: Request, call_next):
+        # La mise à jour depuis l'API tourne en arrière-plan après le démarrage :
+        # dès qu'elle a écrit de nouvelles données, on les recharge (lecture d'un mtime).
+        store: DataStore = app.state.store
+        if store.is_stale(settings):
+            try:
+                app.state.store = DataStore.load(settings)
+                logger.info(
+                    "Données rechargées (source : %s)", app.state.store.status.get("source")
+                )
+            except Exception:  # données en cours d'écriture : on garde les précédentes
+                logger.exception(
+                    "Rechargement des données impossible, anciennes données conservées"
+                )
+        return await call_next(request)
 
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.include_router(api_router)
