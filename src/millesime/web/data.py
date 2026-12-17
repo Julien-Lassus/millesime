@@ -346,6 +346,47 @@ class DataStore:
             }
         return _clean({"courbes": curves, "normale": envelope})
 
+    def calendar(self, app_id: str, annee: int) -> list[dict]:
+        """La saison jour par jour : un bloc par mois, d'avril à septembre.
+
+        La température maximale de chaque jour est comparée à la moyenne 1991-2020 du même
+        mois pour l'appellation. Les jours pas encore connus sont absents.
+        """
+        self._meta(app_id)
+        d = self.daily[self.daily["appellation"] == app_id]
+        year, month = d["date"].dt.year, d["date"].dt.month
+        normals = d[year.between(1991, 2020)].groupby(d["date"].dt.month)["tmax"].mean()
+        if normals.empty:  # historique de référence absent : moyenne de tout ce qui existe
+            normals = d.groupby(month)["tmax"].mean()
+        season = d[(year == annee) & month.between(4, 9)].sort_values("date")
+        months = []
+        for num, rows in season.groupby(season["date"].dt.month):
+            normal = float(normals.get(num, rows["tmax"].mean()))
+            days = [
+                {
+                    "jour": r.date.day,
+                    "tmax": r.tmax,
+                    "tmin": r.tmin,
+                    "pluie": r.pluie,
+                    "ecart": r.tmax - normal,
+                    "canicule": r.tmax >= 35,
+                    "gel": num in (4, 5) and r.tmin <= 0,
+                }
+                for r in rows.itertuples()
+            ]
+            months.append(
+                {
+                    "mois": int(num),
+                    "jours": days,
+                    "tmax_moyenne": rows["tmax"].mean(),
+                    "tmax_normale": normal,
+                    "pluie": rows["pluie"].sum(),
+                    "canicule": sum(j["canicule"] for j in days),
+                    "gel": sum(j["gel"] for j in days),
+                }
+            )
+        return _clean(months)
+
     def method(self) -> dict:
         """Paramètres de la méthode, affichés sur la page « Méthode »."""
         return {"indicateurs": INDICATEURS, "parametres_score": PARAMS, "verdicts": VERDICTS}
