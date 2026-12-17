@@ -24,25 +24,36 @@
   <div class="section-head">
     <h2 id="titre-carte">Le vignoble en relief</h2>
     <p>
-      Une colonne par appellation. Sa hauteur suit la chaleur utile à la vigne pendant la saison,
-      sa couleur l'écart à la normale 1991-2020. Lancez la lecture pour voir {{ tapisserie.annees | length }} saisons
-      défiler, ou cliquez sur une colonne pour vous y rendre.
+      Chaque appellation est une rosace : six pétales, d'avril à septembre dans le sens horaire.
+      Plus un mois a été chaud par rapport à la normale 1991-2020, plus son pétale est long et rouge.
+      Lancez la lecture pour voir {{ tapisserie.annees | length }} saisons défiler, ou cliquez sur une rosace.
     </p>
   </div>
 
   <div class="map-stage">
     <div class="map-canvas" role="application"
-         aria-label="Carte 3D des {{ resume.n_appellations }} appellations. Le classement plus bas présente les mêmes informations sous forme de liste."></div>
+         aria-label="Carte en relief des {{ resume.n_appellations }} appellations. Le classement plus bas présente les mêmes informations sous forme de liste."></div>
 
     <p class="map-year" aria-live="polite"><span class="map-year-value">{{ annee }}</span></p>
 
     <div class="map-legend" aria-hidden="true">
       <div class="map-legend-heat">
-        <span>Plus fraîche</span>
-        <ol class="scale-steps">
-          {% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}
-        </ol>
-        <span>Plus chaude</span>
+        <svg class="rose-key" viewBox="-40 -30 80 60">
+          <path class="rose-petal p0" d="M0.6 -4.0L1.9 -15.7Q10.4 -18.0 12.6 -9.5L3.2 -2.5A4.1 4.1 0 0 0 0.6 -4.0Z"/>
+          <path class="rose-petal p1" d="M3.8 -1.5L16.0 -6.8Q23.0 0.0 16.0 6.8L3.8 1.5A4.1 4.1 0 0 0 3.8 -1.5Z"/>
+          <path class="rose-petal p2" d="M3.2 2.5L15.9 12.0Q13.1 22.7 2.4 19.7L0.6 4.0A4.1 4.1 0 0 0 3.2 2.5Z"/>
+          <path class="rose-petal p3" d="M-0.6 4.0L-2.7 22.2Q-14.7 25.5 -17.9 13.5L-3.2 2.5A4.1 4.1 0 0 0 -0.6 4.0Z"/>
+          <path class="rose-petal p2" d="M-3.8 1.5L-17.6 7.5Q-25.1 0.0 -17.6 -7.5L-3.8 -1.5A4.1 4.1 0 0 0 -3.8 1.5Z"/>
+          <path class="rose-petal pm1" d="M-3.2 -2.5L-10.0 -7.5Q-8.2 -14.3 -1.5 -12.4L-0.6 -4.0A4.1 4.1 0 0 0 -3.2 -2.5Z"/>
+          <circle class="rose-halo" r="17"/><circle class="rose-normal" r="17"/>
+          <text x="1" y="-22">avr.</text>
+        </svg>
+        <span class="map-legend-text">
+          <span>Cercle : la normale du mois</span>
+          <span class="scale">−6 °C
+            <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+            +6 °C</span>
+        </span>
       </div>
       <ol class="map-legend-score legend-verdicts" hidden>
         {% for _, label in verdicts_ordre | reverse %}

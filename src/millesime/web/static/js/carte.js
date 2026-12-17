@@ -1,4 +1,7 @@
-/* Millésime : « Le vignoble en relief », carte 3D animée (MapLibre GL JS, servi localement).
+/* Millésime : « Le vignoble en relief », carte animée (MapLibre GL JS, servi localement).
+   Chaque appellation est une « rosace de saison » : six pétales d'avril à septembre, dont la
+   longueur et la couleur disent l'écart de température du mois à la normale. Les rosaces sont
+   dessinées en SVG au-dessus de la carte et s'écartent quand les vignobles se touchent.
    Fond de carte et relief sans clé d'API : OpenFreeMap (OpenStreetMap) et AWS Terrain Tiles.
    Sans connexion, la carte se contente des contours des régions servis par l'application. */
 (function () {
@@ -10,15 +13,14 @@
   // --- Constantes ------------------------------------------------------------------------
   const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
   const FRANCE = [[-4.9, 42.2], [8.4, 51.15]];
-  const RAYON_KM = 8;              // rayon d'une colonne
-  const M_PAR_HUGLIN = 34;         // hauteur : 2 500 °C·j → 85 km (lisible à l'échelle de la France)
-  const M_PAR_POINT = 950;         // hauteur en mode score : 100 → 95 km
-  const PAS_LECTURE_MS = 190;      // durée d'une saison pendant la lecture
+  const PAS_LECTURE_MS = 260;      // durée d'une saison pendant la lecture
+  const MOIS = ["avril", "mai", "juin", "juillet", "août", "septembre"];
   const VERDICTS = [[70, "Grand potentiel", 4], [55, "Bon", 3], [40, "Moyen", 2], [0, "Difficile", 1]];
 
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const nf0 = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+  const nfEcart = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1, signDisplay: "exceptZero" });
 
   const ui = {
     canvas: root.querySelector(".map-canvas"),
@@ -47,25 +49,13 @@
     playing: false,
     timer: null,
     anim: null,
-    current: null,      // valeurs affichées : [{h, c:[r,g,b]}]
+    current: null,      // valeurs affichées : [[six écarts mensuels]]
     selected: null,     // index de l'appellation sélectionnée
     hovered: null,
   };
 
-  // --- Couleurs --------------------------------------------------------------------------
-  const hexToRgb = (hex) => {
-    const h = hex.replace("#", "");
-    return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16));
-  };
-  const rgb = (c) => `rgb(${c.map(Math.round).join(",")})`;
-  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
-  const bucket = (z) => Math.max(-4, Math.min(4, Math.round(z / 0.625)));
-  const heatColor = (z) => {
-    const b = bucket(z);
-    return hexToRgb(css(b < 0 ? `--d-m${-b}` : `--d-${b}`));
-  };
+  // --- Lecture des données ---------------------------------------------------------------
   const verdictOf = (score) => VERDICTS.find(([min]) => score >= min);
-  const scoreColor = (score) => hexToRgb(css(`--score-${verdictOf(score)[2]}`));
   const ecart = (z) => {
     if (z === null || z === undefined) return "écart non disponible";
     const a = Math.abs(z);
@@ -76,42 +66,7 @@
     return "hors normes";
   };
 
-  // --- Géométrie : un polygone circulaire par appellation -----------------------------------
-  function circle(lon, lat, km, n = 48) {
-    const ring = [];
-    const dLat = km / 110.574;
-    const dLon = km / (111.32 * Math.cos((lat * Math.PI) / 180));
-    for (let i = 0; i <= n; i++) {
-      const a = (i / n) * 2 * Math.PI;
-      ring.push([lon + dLon * Math.cos(a), lat + dLat * Math.sin(a)]);
-    }
-    return [ring];
-  }
-  const shapes = rows.map((r) => circle(r.lon, r.lat, RAYON_KM));
-
-  function target(i, idx) {
-    const r = rows[i];
-    if (state.metric === "score") {
-      const s = r.score[idx];
-      return s === null ? { h: 0, c: hexToRgb(css("--grid")) } : { h: s * M_PAR_POINT, c: scoreColor(s) };
-    }
-    const h = r.huglin[idx];
-    const z = r.z[idx];
-    if (h === null) return { h: 0, c: hexToRgb(css("--grid")) };
-    return { h: h * M_PAR_HUGLIN, c: z === null ? hexToRgb(css("--d-0")) : heatColor(z) };
-  }
-
-  // La géométrie est envoyée une seule fois ; hauteur et couleur passent par l'état de chaque
-  // entité (setFeatureState) : l'animation ne recalcule aucune tuile, seulement 21 valeurs.
-  const collection = {
-    type: "FeatureCollection",
-    features: rows.map((r, i) => ({
-      type: "Feature",
-      id: i,
-      properties: { i },
-      geometry: { type: "Polygon", coordinates: shapes[i] },
-    })),
-  };
+  const monthsOf = (i, idx) => rows[i].mois[idx] || [null, null, null, null, null, null];
 
   // --- Style de la carte (couleurs tirées des variables CSS du thème) ----------------------
   function palette() {
@@ -121,15 +76,6 @@
       water: css("--map-water"), waterLine: css("--map-water-line"),
       shadow: css("--map-shadow"), highlight: css("--map-highlight"),
     };
-  }
-
-  function extrusionColor(p) {
-    return [
-      "case",
-      ["boolean", ["feature-state", "survol"], false], p.ink,
-      ["boolean", ["feature-state", "choisi"], false], p.wine,
-      ["to-color", ["coalesce", ["feature-state", "couleur"], p.axis]],
-    ];
   }
 
   function buildStyle(p) {
@@ -145,7 +91,6 @@
         "relief-3d": { type: "raster-dem", tiles: [DEM_TILES], encoding: "terrarium", tileSize: 256, maxzoom: 12 },
         regions: { type: "geojson", data: "/static/vendor/france-regions.json" },
         masque: { type: "geojson", data: "/static/vendor/france-metropole.json" },
-        vignobles: { type: "geojson", data: collection },
       },
       layers: [
         { id: "fond", type: "background", paint: { "background-color": p.paper } },
@@ -176,14 +121,6 @@
             "text-font": ["Noto Sans Regular"], "text-size": 11,
           },
           paint: { "text-color": p.ink2, "text-halo-color": p.paper, "text-halo-width": 1.2 } },
-        { id: "vignobles-3d", type: "fill-extrusion", source: "vignobles",
-          paint: {
-            "fill-extrusion-color": extrusionColor(p),
-            "fill-extrusion-height": ["coalesce", ["feature-state", "h"], 0],
-            "fill-extrusion-base": 0,
-            "fill-extrusion-opacity": 0.96,
-            "fill-extrusion-vertical-gradient": true,
-          } },
       ],
     };
   }
@@ -193,7 +130,7 @@
   function overviewCamera() {
     const w = ui.canvas.clientWidth;
     const zoom = Math.max(4.3, Math.min(5.75, 5.75 + Math.log2(w / 1440)));
-    return { center: [2.45, 46.35], zoom, pitch: 52, bearing: -12 };
+    return { center: [2.45, 45.5], zoom: zoom - 0.14, pitch: 52, bearing: -12 };
   }
 
   const map = new maplibregl.Map({
@@ -224,11 +161,161 @@
     }
   });
 
-  function render(values) {
-    if (!map.getSource("vignobles")) return;
-    values.forEach((v, i) => {
-      map.setFeatureState({ source: "vignobles", id: i }, { h: v.h, couleur: rgb(v.c) });
+  // --- Rosaces (SVG au-dessus de la carte) ---------------------------------------------------
+  const NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs = {}, parent = null) => {
+    const node = document.createElementNS(NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    if (parent) parent.append(node);
+    return node;
+  };
+  const overlay = make("svg", { class: "rose-layer" });
+  const leaders = make("g", { class: "rose-leaders" }, overlay);
+  const roses = make("g", {}, overlay);
+  const names = make("g", {}, overlay);
+
+  const glyphs = rows.map((r, i) => {
+    const leader = make("line", {}, leaders);
+    const anchor = make("circle", { r: 2.2 }, leaders);
+    const g = make("g", { class: "rose", tabindex: "0", role: "button" }, roses);
+    const disc = make("circle", { class: "rose-paper" }, g);
+    const petals = MOIS.map(() => make("path", { class: "rose-petal" }, g));
+    const halo = make("circle", { class: "rose-halo" }, g);
+    const normal = make("circle", { class: "rose-normal" }, g);
+    const score = make("circle", { class: "rose-score" }, g);
+    const value = make("text", { class: "rose-value" }, g);
+    const label = make("text", { class: "rose-label" }, names); // au-dessus de toutes les rosaces
+    label.textContent = r.nom;
+    g.addEventListener("click", () => select(i));
+    g.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(i); }
     });
+    ["pointerenter", "focus"].forEach((ev) => g.addEventListener(ev, () => hover(i)));
+    ["pointerleave", "blur"].forEach((ev) => g.addEventListener(ev, () => hover(null)));
+    return { g, leader, anchor, disc, petals, halo, normal, score, value, label, x: 0, y: 0 };
+  });
+
+  const rayon = () => {
+    const mobile = ui.canvas.clientWidth < 640;
+    const base = mobile ? 11 : 15;
+    return Math.max(mobile ? base : base - 3, Math.min(base * 2, base + (map.getZoom() - 5.5) * 6));
+  };
+  const xy = (radius, angle) => `${(radius * Math.cos(angle)).toFixed(1)} ${(radius * Math.sin(angle)).toFixed(1)}`;
+
+  // Un pétale par mois, avril en haut puis sens horaire : cœur vide, bout arrondi
+  function petal(month, radius, R) {
+    const rad = (deg) => (deg * Math.PI) / 180;
+    const mid = month * 60 - 60;
+    const core = R * 0.24;
+    const tip = Math.max(radius, core + 1.5);
+    return `M${xy(core, rad(mid - 22))}L${xy(tip * 0.88, rad(mid - 23))}`
+      + `Q${xy(tip * 1.16, rad(mid))} ${xy(tip * 0.88, rad(mid + 23))}`
+      + `L${xy(core, rad(mid + 22))}A${core} ${core} 0 0 0 ${xy(core, rad(mid - 22))}Z`;
+  }
+
+  function draw(i, R) {
+    const q = glyphs[i];
+    const s = rows[i].score[state.idx];
+    const chaleur = state.metric === "chaleur";
+    state.current[i].forEach((a, m) => {
+      const p = q.petals[m];
+      p.style.display = chaleur && a !== null ? "" : "none";
+      if (a === null) return;
+      // Normale = rayon R ; chaque degré d'écart ajoute ou retire 12 % du rayon
+      const radius = Math.max(0.35, Math.min(1.8, 1 + a * 0.12)) * R;
+      p.setAttribute("d", petal(m, radius, R));
+      const step = Math.max(-4, Math.min(4, Math.round(a / 1.5)));
+      p.setAttribute("class", `rose-petal p${step < 0 ? `m${-step}` : step}`);
+    });
+    q.disc.setAttribute("r", R * 1.08);
+    q.normal.setAttribute("r", R);
+    q.halo.setAttribute("r", R);
+    q.halo.style.display = q.normal.style.display = chaleur ? "" : "none";
+    q.score.style.display = q.value.style.display = chaleur || s === null ? "none" : "";
+    if (!chaleur && s !== null) {
+      const rank = verdictOf(s)[2];
+      q.score.setAttribute("r", R * 1.05);
+      q.score.setAttribute("class", `rose-score s${rank}`);
+      q.value.setAttribute("class", `rose-value s${rank}`);
+      q.value.textContent = String(s);
+    }
+    q.g.setAttribute("aria-label", `${rows[i].nom}, ${years[state.idx]} : ${summary(i)}`);
+  }
+
+  function summary(i) {
+    if (state.metric === "score") return facts(i)[1][1];
+    const known = monthsOf(i, state.idx).filter((a) => a !== null);
+    if (!known.length) return "données non disponibles";
+    const mean = known.reduce((s, a) => s + a, 0) / known.length;
+    return `maximales ${nfEcart.format(mean)} °C par rapport à la normale`;
+  }
+
+  // Positions : on part du lieu exact, puis on écarte les rosaces qui se chevauchent
+  function layout() {
+    const R = rayon();
+    const anchors = rows.map((r) => map.project([r.lon, r.lat]));
+    const pos = anchors.map((p) => ({ x: p.x, y: p.y }));
+    const min = R * 2.9;
+    for (let pass = 0; pass < 90; pass++) {
+      let moved = false;
+      for (let i = 0; i < pos.length; i++) {
+        for (let j = i + 1; j < pos.length; j++) {
+          let dx = pos[j].x - pos[i].x;
+          let dy = pos[j].y - pos[i].y;
+          let d = Math.hypot(dx, dy);
+          if (d >= min) continue;
+          if (d < 0.01) { dx = 1; dy = 0; d = 1; }
+          const push = (min - d) / 2;
+          pos[i].x -= (dx / d) * push; pos[i].y -= (dy / d) * push;
+          pos[j].x += (dx / d) * push; pos[j].y += (dy / d) * push;
+          moved = true;
+        }
+      }
+      if (!moved) break;
+    }
+    glyphs.forEach((q, i) => {
+      q.x = pos[i].x; q.y = pos[i].y;
+      q.g.setAttribute("transform", `translate(${q.x.toFixed(1)} ${q.y.toFixed(1)})`);
+      q.anchor.setAttribute("cx", anchors[i].x);
+      q.anchor.setAttribute("cy", anchors[i].y);
+      const shifted = Math.hypot(q.x - anchors[i].x, q.y - anchors[i].y) > 3;
+      q.leader.style.display = q.anchor.style.display = shifted ? "" : "none";
+      q.leader.setAttribute("x1", anchors[i].x);
+      q.leader.setAttribute("y1", anchors[i].y);
+      q.leader.setAttribute("x2", q.x);
+      q.leader.setAttribute("y2", q.y);
+      draw(i, R);
+    });
+    placeLabels(R);
+  }
+
+  // Chaque nom essaie quatre places autour de sa rosace ; sans place libre, il attend le survol
+  function placeLabels(R) {
+    const d = R * 1.5;
+    const boxes = glyphs.map((q) => ({ x0: q.x - d, x1: q.x + d, y0: q.y - d, y1: q.y + d }));
+    const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    glyphs.forEach((q, i) => {
+      const w = rows[i].nom.length * 6.3;
+      const places = [
+        { anchor: "middle", x: q.x, y: q.y + d + 9, x0: q.x - w / 2 },
+        { anchor: "start", x: q.x + d + 3, y: q.y, x0: q.x + d + 3 },
+        { anchor: "end", x: q.x - d - 3, y: q.y, x0: q.x - d - 3 - w },
+        { anchor: "middle", x: q.x, y: q.y - d - 8, x0: q.x - w / 2 },
+      ].map((p) => ({ ...p, box: { x0: p.x0, x1: p.x0 + w, y0: p.y - 7, y1: p.y + 7 } }));
+      // Un nom qui sortirait de la carte n'est pas une place libre
+      const inside = (box) => box.x0 >= 4 && box.x1 <= ui.canvas.clientWidth - 4;
+      const free = places.find((p) => inside(p.box) && !boxes.some((b) => hit(b, p.box)));
+      const place = free || places[0];
+      if (free) boxes.push(free.box);
+      q.label.setAttribute("x", place.x);
+      q.label.setAttribute("y", place.y);
+      q.label.setAttribute("text-anchor", place.anchor);
+      q.label.classList.toggle("is-labelled", Boolean(free));
+    });
+  }
+
+  function render() {
+    if (state.current) layout();
   }
 
   function setYear(idx, { animate = true, duration = null } = {}) {
@@ -237,22 +324,26 @@
     ui.slider.setAttribute("aria-valuetext", String(years[idx]));
     ui.year.textContent = String(years[idx]);
 
-    const targets = rows.map((_, i) => target(i, idx));
+    const targets = rows.map((_, i) => monthsOf(i, idx));
     cancelAnimationFrame(state.anim);
     if (!animate || reduceMotion || !state.current) {
       state.current = targets;
-      render(targets);
+      render();
       updatePanel();
       return;
     }
     const from = state.current;
     const t0 = performance.now();
-    const dur = duration || (state.playing ? PAS_LECTURE_MS : 480);
+    const dur = duration || (state.playing ? PAS_LECTURE_MS : 520);
     const step = (now) => {
       const k = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - k, 3);
-      state.current = targets.map((t, i) => ({ h: from[i].h + (t.h - from[i].h) * e, c: mix(from[i].c, t.c, e) }));
-      render(state.current);
+      state.current = targets.map((months, i) => months.map((v, m) => {
+        const start = from[i][m] === null ? 0 : from[i][m];
+        return v === null ? null : start + (v - start) * e;
+      }));
+      const R = rayon();
+      glyphs.forEach((_, i) => draw(i, R));
       if (k < 1) state.anim = requestAnimationFrame(step);
     };
     state.anim = requestAnimationFrame(step);
@@ -290,11 +381,6 @@
   });
 
   // --- Survol et sélection ------------------------------------------------------------------
-  function setFeatureState(i, key, value) {
-    if (i === null || i === undefined) return;
-    map.setFeatureState({ source: "vignobles", id: i }, { [key]: value });
-  }
-
   function facts(i) {
     const r = rows[i];
     const idx = state.idx;
@@ -306,36 +392,44 @@
     ];
   }
 
-  function showTooltip(i, point) {
-    const r = rows[i];
+  function showTooltip(i) {
+    const q = glyphs[i];
     ui.tooltip.replaceChildren();
     const strong = document.createElement("strong");
-    strong.textContent = r.nom;
+    strong.textContent = `${rows[i].nom} ${years[state.idx]}`;
     const line = document.createElement("span");
-    const [, valeur] = facts(i)[state.metric === "score" ? 1 : 0];
-    line.textContent = `${years[state.idx]} : ${valeur}`;
+    line.textContent = summary(i);
     ui.tooltip.append(strong, line);
+    if (state.metric === "chaleur") {
+      const list = document.createElement("span");
+      list.className = "rose-months";
+      monthsOf(i, state.idx).forEach((a, m) => {
+        const item = document.createElement("span");
+        item.textContent = `${MOIS[m]} ${a === null ? "—" : `${nfEcart.format(a)} °C`}`;
+        list.append(item);
+      });
+      ui.tooltip.append(list);
+    }
     ui.tooltip.hidden = false;
-    const x = Math.min(point.x + 14, ui.canvas.clientWidth - ui.tooltip.offsetWidth - 8);
-    ui.tooltip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, point.y - 12 - ui.tooltip.offsetHeight)}px)`;
+    const x = Math.min(q.x + 30, ui.canvas.clientWidth - ui.tooltip.offsetWidth - 8);
+    const y = Math.max(8, Math.min(q.y - 20, ui.canvas.clientHeight - ui.tooltip.offsetHeight - 8));
+    ui.tooltip.style.transform = `translate(${Math.max(8, x)}px, ${y}px)`;
   }
 
-  map.on("mousemove", "vignobles-3d", (e) => {
-    const i = e.features[0].id;
-    if (state.hovered !== i) {
-      setFeatureState(state.hovered, "survol", false);
-      state.hovered = i;
-      setFeatureState(i, "survol", true);
-    }
-    map.getCanvas().style.cursor = "pointer";
-    showTooltip(i, e.point);
-  });
-  map.on("mouseleave", "vignobles-3d", () => {
-    setFeatureState(state.hovered, "survol", false);
-    state.hovered = null;
-    map.getCanvas().style.cursor = "";
-    ui.tooltip.hidden = true;
-  });
+  const mark = (i, name, on) => {
+    glyphs[i].g.classList.toggle(name, on);
+    glyphs[i].label.classList.toggle(name, on);
+  };
+
+  function hover(i) {
+    if (state.hovered !== null) mark(state.hovered, "is-hovered", false);
+    state.hovered = i;
+    if (i === null) { ui.tooltip.hidden = true; return; }
+    roses.append(glyphs[i].g); // au premier plan
+    mark(i, "is-hovered", true);
+    names.append(glyphs[i].label);
+    showTooltip(i);
+  }
 
   function updatePanel() {
     const i = state.selected;
@@ -358,33 +452,32 @@
   }
 
   function select(i) {
-    setFeatureState(state.selected, "choisi", false);
+    if (state.selected !== null) mark(state.selected, "is-selected", false);
     state.selected = i;
-    setFeatureState(i, "choisi", true);
+    mark(i, "is-selected", true);
     updatePanel();
     ui.panel.hidden = false;
     const r = rows[i];
     map.flyTo({
-      center: [r.lon, r.lat], zoom: 7.3, pitch: 60, bearing: map.getBearing() - 25,
+      center: [r.lon, r.lat], zoom: 7.6, pitch: 52, bearing: map.getBearing() - 25,
       duration: reduceMotion ? 0 : 2600, essential: true,
     });
   }
 
   function overview() {
-    setFeatureState(state.selected, "choisi", false);
+    if (state.selected !== null) mark(state.selected, "is-selected", false);
     state.selected = null;
     ui.panel.hidden = true;
     map.flyTo({ ...overviewCamera(), duration: reduceMotion ? 0 : 2200, essential: true });
   }
 
-  map.on("click", "vignobles-3d", (e) => select(e.features[0].id));
   ui.panel.querySelector(".map-panel-close").addEventListener("click", overview);
   ui.reset.addEventListener("click", overview);
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.selected !== null) overview();
   });
 
-  // --- Démarrage : les colonnes poussent pendant que la caméra s'incline -----------------------
+  // --- Démarrage : les rosaces s'ouvrent pendant que la caméra s'incline -----------------------
   // « load » n'arrive qu'une fois toutes les sources chargées : hors connexion, les sources
   // distantes échouent et il ne vient jamais. On démarre donc aussi peu après « style.load ».
   let ready = false;
@@ -396,8 +489,10 @@
     } catch (err) {
       /* relief indisponible : carte à plat */
     }
-    state.current = rows.map((_, i) => ({ h: 0, c: target(i, state.idx).c }));
-    render(state.current);
+    ui.canvas.append(overlay);
+    state.current = rows.map(() => MOIS.map(() => -4)); // pétales repliés avant l'ouverture
+    map.on("render", render);
+    render();
 
     const start = () => {
       setYear(state.idx, { duration: 1600 });
@@ -426,7 +521,5 @@
     map.setPaintProperty("frontieres", "line-color", p.ink2);
     map.setPaintProperty("villes", "text-color", p.ink2);
     map.setPaintProperty("villes", "text-halo-color", p.paper);
-    map.setPaintProperty("vignobles-3d", "fill-extrusion-color", extrusionColor(p));
-    setYear(state.idx, { animate: false });
   });
 })();
