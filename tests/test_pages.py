@@ -148,3 +148,12 @@ def test_compression_et_cache(client):
         "immutable" in client.get("/static/vendor/maplibre-gl-5.24.1.css").headers["cache-control"]
     )
     assert "max-age=86400" in client.get("/static/css/millesime.css").headers["cache-control"]
+
+
+def test_page_appellation_illustree(client):
+    html = client.get("/appellation/test-sud").text
+    assert 'class="etiquette"' in html and "du bourgeon à la vendange" in html
+    images = ["grappe-noire", "grappe-blanche", "feuille", "sarment", "vignoble"]
+    for nom in images + [f"stade-{m}" for m in range(4, 10)]:
+        r = client.get(f"/static/img/{nom}.svg")
+        assert r.status_code == 200 and "<svg" in r.text, nom
