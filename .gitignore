@@ -1,0 +1,34 @@
+# --- Python ---
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache/
+.ruff_cache/
+
+# --- Environnements virtuels ---
+.venv
+venv/
+
+# --- Données générées (la copie de secours data/snapshot/ reste versionnée) ---
+data/raw/
+data/processed/
+data/cache/
+logs/
+
+# --- Secrets / config locale (aucun secret requis, par précaution) ---
+.env
+
+# --- Supports de cours (usage restreint, ne pas publier) ---
+doc/
+projet_contexte.pdf
+
+# --- Rapport : seul le PDF final est versionné ---
+docs/rapport/*.aux
+docs/rapport/*.log
+
+# --- Système ---
+.DS_Store
+Thumbs.db

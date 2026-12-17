@@ -1,0 +1,12 @@
+# Les scripts Bash doivent garder des fins de ligne Unix (LF), même clonés sous Windows :
+# un script en CRLF échoue avec « $'\r': command not found », notamment dans le conteneur Linux.
+*.sh        text eol=lf
+Dockerfile  text eol=lf
+*.py        text eol=lf
+*.csv       text eol=lf
+
+# Fichiers binaires
+*.gz        binary
+*.pdf       binary
+*.woff2     binary
+*.png       binary
