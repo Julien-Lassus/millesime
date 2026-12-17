@@ -79,6 +79,15 @@ def test_classes_des_jours():
     assert day_class(-20) == "dm4"
 
 
+def test_page_cave_et_bouton_d_ajout(client):
+    r = client.get("/cave")
+    assert r.status_code == 200
+    assert "Ma cave en primeur" in r.text
+    assert '<option value="test-nord">' in r.text
+    assert "data-cave-add" in client.get("/appellation/test-sud").text
+    assert client.get("/static/js/cave.js").status_code == 200
+
+
 def test_page_methode(client):
     assert "Comment Millésime juge une saison" in client.get("/methode").text
 
