@@ -11,11 +11,16 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from millesime import __version__
 from millesime.settings import Settings
 from millesime.web.data import DataStore
 from millesime.web.routes_api import router as api_router
+from millesime.web.routes_pages import router as pages_router
+from millesime.web.routes_pages import templates
 
 WEB_DIR = Path(__file__).parent
 
@@ -52,5 +57,22 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "derniere_saison": store.latest_year,
         }
 
+    @app.exception_handler(StarletteHTTPException)
+    async def not_found(request: Request, exc: StarletteHTTPException):
+        # 404 lisible pour les pages, JSON pour l'API
+        if exc.status_code != 404 or request.url.path.startswith(("/api", "/docs", "/static")):
+            return await http_exception_handler(request, exc)
+        store: DataStore = request.app.state.store
+        message = exc.detail if exc.detail != "Not Found" else "Vérifiez l'adresse de la page."
+        ctx = {
+            "request": request,
+            "statut": store.status,
+            "latest_year": store.latest_year,
+            "message": message,
+        }
+        return templates.TemplateResponse(request, "404.html", ctx, status_code=404)
+
+    app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.include_router(api_router)
+    app.include_router(pages_router)
     return app

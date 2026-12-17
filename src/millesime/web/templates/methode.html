@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}Méthode : comment Millésime juge une saison{% endblock %}
+{% block body_class %}page-methode{% endblock %}
+
+{% block content %}
+<article class="prose">
+  <h1>Comment Millésime juge une saison</h1>
+  <p class="lede">
+    Les acheteurs de vin s'engagent sur un millésime au printemps qui suit les vendanges,
+    avant les notes des critiques. Millésime leur donne un premier avis, fondé sur la météo
+    de la saison et comparé à l'histoire de chaque appellation depuis 1950.
+  </p>
+
+  <h2>Les données</h2>
+  <p>
+    Pour chacune des 21 appellations, l'application récupère la météo quotidienne du
+    1er avril au 30 septembre auprès de l'API historique d'<a href="https://open-meteo.com/">Open-Meteo</a>.
+    Les températures viennent de la réanalyse ERA5-Land (maille d'environ 11 km), les pluies
+    et l'évapotranspiration de la réanalyse ERA5 (environ 25 km), toutes deux produites par le
+    service Copernicus. Une réanalyse reconstitue le climat passé de façon homogène : on peut
+    comparer 1955 et 2026 sans changement d'instrument.
+  </p>
+  <p>
+    Chaque appellation est représentée par la météo d'une commune de son vignoble, géolocalisée
+    avec l'API <a href="https://geo.api.gouv.fr/">geo.api.gouv.fr</a>.
+  </p>
+
+  <h2>Les indicateurs</h2>
+  <dl class="defs">
+    <dt>{{ indicateurs.huglin[0] }}</dt>
+    <dd>
+      Somme, du 1er avril au 30 septembre, de la chaleur utile à la vigne au-dessus de 10 °C,
+      pondérée par la durée du jour selon la latitude (Huglin, 1978). C'est l'indicateur de
+      référence pour savoir si une saison permet de mûrir les raisins.
+    </dd>
+    <dt>{{ indicateurs.jours_chauds[0] }}</dt>
+    <dd>Au-delà de 35 °C, la vigne ferme ses stomates et la maturation se bloque.</dd>
+    <dt>{{ indicateurs.jours_gel[0] }}</dt>
+    <dd>Après le débourrement, une nuit sous 0 °C peut détruire les bourgeons et la récolte qu'ils portent.</dd>
+    <dt>{{ indicateurs.pluie_saison[0] }} et {{ indicateurs.pluie_vendanges[0] }}</dt>
+    <dd>Une saison humide favorise le mildiou ; un septembre pluvieux dilue les raisins et fait pourrir les grappes.</dd>
+    <dt>{{ indicateurs.bilan_hydrique[0] }}</dt>
+    <dd>Pluie moins évapotranspiration de juin à août. Un stress modéré concentre les rouges ; un déficit extrême bloque la plante.</dd>
+    <dt>{{ indicateurs.nuits_fraiches[0] }}</dt>
+    <dd>Température minimale moyenne de septembre (Tonietto et Carbonneau, 2004). Des nuits fraîches préservent les arômes et l'acidité.</dd>
+  </dl>
+
+  <h2>Le score sur 100</h2>
+  <p>
+    Chaque indicateur est d'abord exprimé en écart à la normale 1991-2020 de l'appellation,
+    mesuré en écarts-types. Une saison chaude à Chablis et une saison chaude à Bandol se
+    comparent ainsi sur la même échelle. Le score part de 50, une saison ordinaire, puis :
+  </p>
+  <ul>
+    <li>la chaleur ajoute des points jusqu'à {{ params.optimum_chaleur | num(1) }} écart-type au-dessus de la normale, puis en retire au-delà de {{ params.seuil_exces_chaleur | num(1) }} : l'excès de chaleur, comme en 2003, bloque la maturation ;</li>
+    <li>chaque écart-type de jours de canicule au-dessus de la normale retire {{ (params.poids_canicule * params.echelle) | num(1) }} points ;</li>
+    <li>un septembre plus sec que la normale ajoute des points, un septembre pluvieux en retire ({{ (params.poids_vendanges * params.echelle) | num(1) }} points par écart-type) ;</li>
+    <li>une saison pluvieuse retire {{ (params.poids_pluie_saison * params.echelle) | num(1) }} points par écart-type ;</li>
+    <li>chaque jour de gel de printemps retire {{ (params.poids_gel_par_jour * params.echelle) | num(1) }} points, dans la limite de 5 jours ;</li>
+    <li>seule une sécheresse extrême, au-delà de {{ params.seuil_secheresse | num(1) }} écart-type, retire des points.</li>
+  </ul>
+  <p>
+    La formule est volontairement simple et réglée à la main. Avec quelques dizaines de saisons
+    par appellation, entraîner un modèle reviendrait à apprendre le bruit.
+  </p>
+  <table class="data-table compact">
+    <thead><tr><th scope="col">Score</th><th scope="col">Verdict</th></tr></thead>
+    <tbody>
+      {% for seuil, label in verdicts %}
+      <tr><td>{{ seuil }} et plus</td><td><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  <h2>Les millésimes voisins</h2>
+  <p>
+    Pour une saison donnée, l'application cherche les trois saisons complètes de la même
+    appellation dont les indicateurs, exprimés en écarts à la normale, sont les plus proches
+    (distance euclidienne). L'acheteur sait comment ces millésimes ont tourné : c'est un point
+    de repère concret.
+  </p>
+
+  <h2>Les limites</h2>
+  <ul>
+    <li>Une maille de 11 à 25 km lisse les phénomènes locaux : un gel de fond de vallée ou un orage de grêle peuvent passer inaperçus.</li>
+    <li>La météo ne fait pas tout : le travail à la vigne et au chai compte autant. Le score juge le potentiel d'une saison, pas un vin.</li>
+    <li>Une commune représente toute une appellation, alors que les terroirs varient d'un coteau à l'autre.</li>
+  </ul>
+
+  <h2>Les données en libre accès</h2>
+  <p>
+    Toutes les valeurs sont disponibles via l'<a href="/docs">API documentée</a> et en
+    <a href="/api/indicateurs.csv">fichier CSV</a>.
+  </p>
+</article>
+{% endblock %}
