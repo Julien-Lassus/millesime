@@ -75,6 +75,68 @@
   </div>
 </section>
 
+<section class="calendar" aria-labelledby="titre-calendrier">
+  <div class="section-head">
+    <h2 id="titre-calendrier">La saison {{ annee }} jour par jour</h2>
+    <p>
+      La couleur compare la température maximale du jour à la moyenne 1991-2020 du même mois.
+      Survolez une case pour lire le détail.
+    </p>
+  </div>
+  <div class="cal" aria-hidden="true">
+    {% for m in calendrier %}
+    <div class="cal-row">
+      <span class="cal-month">{{ m.mois | mois }}</span>
+      <div class="cal-days">
+        {% for j in m.jours %}
+        <span class="cal-day {{ j.ecart | jour }}{% if j.canicule %} is-hot{% endif %}{% if j.gel %} is-frost{% endif %}"
+              title="{{ '1er' if j.jour == 1 else j.jour }} {{ m.mois | mois }} : de {{ j.tmin | num }} à {{ j.tmax | num }} °C, {{ j.pluie | num(1) }} mm de pluie{% if j.canicule %}, canicule{% endif %}{% if j.gel %}, gel{% endif %}">
+          {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="height: {{ [j.pluie * 4, 100] | min | round | int }}%"></i>{% endif -%}
+        </span>
+        {% endfor %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  <div class="cal-legend" aria-hidden="true">
+    <span class="scale">
+      <span>8 °C sous la normale</span>
+      <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+      <span>8 °C au-dessus</span>
+    </span>
+    <span class="cal-key"><span class="cal-day d0"><i class="cal-rain" style="height: 60%"></i></span>Pluie (barre pleine : 25 mm)</span>
+    <span class="cal-key"><span class="cal-day d0 is-hot"></span>35 °C ou plus</span>
+    <span class="cal-key"><span class="cal-day d0 is-frost"></span>Gel</span>
+  </div>
+  <details class="cal-table">
+    <summary>Voir le résumé mois par mois</summary>
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Mois</th>
+          <th scope="col" class="num">Maximale moyenne</th>
+          <th scope="col" class="num">Normale</th>
+          <th scope="col" class="num">Pluie (mm)</th>
+          <th scope="col" class="num">Jours ≥ 35 °C</th>
+          <th scope="col" class="num">Jours de gel</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for m in calendrier %}
+        <tr>
+          <th scope="row">{{ m.mois | mois }}</th>
+          <td class="num">{{ m.tmax_moyenne | num(1) }} °C</td>
+          <td class="num muted">{{ m.tmax_normale | num(1) }} °C</td>
+          <td class="num">{{ m.pluie | num }}</td>
+          <td class="num">{{ m.canicule }}</td>
+          <td class="num">{{ m.gel }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </details>
+</section>
+
 <section class="indicators" aria-labelledby="titre-indicateurs">
   <div class="section-head">
     <h2 id="titre-indicateurs">La saison {{ annee }} en chiffres</h2>

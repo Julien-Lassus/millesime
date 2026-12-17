@@ -154,7 +154,7 @@
           lineStyle: { opacity: 0 }, silent: true, tooltip: { show: false } },
         { name: "80 % des saisons 1991-2020", type: "line", stack: "env", symbol: "none",
           data: n.p90.map((v, i) => v - n.p10[i]), lineStyle: { opacity: 0 },
-          areaStyle: { color: css("--ink-2"), opacity: 0.12 }, silent: true },
+          areaStyle: { color: css("--ink-2"), opacity: 0.12 }, itemStyle: { color: css("--rule") }, silent: true },
         { name: "Médiane 1991-2020", type: "line", data: n.p50, symbol: "none",
           lineStyle: { width: 1, color: css("--axis") }, itemStyle: { color: css("--axis") } },
       );
