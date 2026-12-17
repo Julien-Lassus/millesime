@@ -120,7 +120,7 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 | Page | Contenu |
 |---|---|
-| `/` | le millésime de l'année : **carte 3D animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
+| `/` | le millésime de l'année : **carte animée** (« le vignoble en relief »), tapisserie de grains sur sarments (21 appellations × saisons depuis 1950) et classement |
 | `/appellation/{id}` | une appellation : portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
 | `/cave` | « Ma cave en primeur » : répartir un budget fictif, avec export CSV (sélection gardée dans le navigateur) |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
@@ -131,7 +131,7 @@ La carte 3D :
 - **Une rosace par appellation.** Six pétales, d'avril à septembre : leur longueur et leur couleur
   donnent l'écart de la température maximale du mois à la normale 1991-2020, le cercle marquant la
   normale. Un bouton bascule sur le score du millésime.
-- **Lecture de 1950 à aujourd'hui.** On voit le vignoble passer du bleu au rouge ; la frise permet
+- **Lecture de 1950 à aujourd'hui.** On voit le vignoble passer du vert au pourpre ; la frise permet
   aussi de choisir une année.
 - **Clic sur une rosace** : la caméra vole jusqu'à l'appellation et un panneau donne Huglin, score
   et lien vers la fiche. `Échap` ou « Vue d'ensemble » ramène à la France entière.
