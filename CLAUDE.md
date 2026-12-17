@@ -90,6 +90,13 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **PR #11** : bonus de déficit hydrique modéré dans le score. Validation 1991-2024 : Spearman
   0,47 à Bordeaux (79 % de paires bien ordonnées), 0,08 en Bourgogne (48 %, pas de signal).
   48 tests. Les chiffres provisoires 2012-2024 étaient trop optimistes.
+- **PR #13, #14, #16** : calendrier de la saison sur la fiche, portraits d'appellation
+  (`config/appellations_portraits.csv`, source Wikipédia) avec carte de situation, page
+  « Ma cave en primeur » (`/cave`, `static/js/cave.js`, localStorage).
+- **PR #15** : CI macOS sur `macos-15-intel` (les runners ARM annulaient le job), setup-uv v7.
+- **PR #17** : écart-type minimal de 2,5 jours pour la canicule (Muscadet 2026 : 23, moyenne 45).
+- Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
+  un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
 - **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
   `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte`) : README,
   `scripts/build_report.sh` et brouillon complet de `docs/rapport/rapport.md`. Il manque les
@@ -103,7 +110,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
    commiter `data/snapshot/daily.csv.gz` (sur une branche, puis PR).
 3. ~~Validation et réglage du score~~ : fait (PR #11).
 4. Après la récupération complète seulement (les textes de l'app citent la première année),
-   prendre les captures `docs/img/accueil.png`, `carte.png` et `fiche.png`. Lancer
+   prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
    `uv run python -m millesime.etl` avant, pour éviter le bandeau « copie de secours ».
 5. Relire le rapport : revérifier le record de chaleur des 21 appellations et « 2003 est le plus
    proche » avec l'historique depuis 1950, ajouter le nom de la collègue, puis générer avec
@@ -114,6 +121,4 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 
 ### Points à trancher
 
-- Muscadet 2026 obtient 0/100 : l'écart en écarts-types des jours ≥ 35 °C explose quand la
-  normale est presque nulle. Plafonner la pénalité de canicule ? (Signalé dans les limites.)
 - Avec `--skip-fetch`, le bandeau dit à tort que l'API n'a pas répondu.
