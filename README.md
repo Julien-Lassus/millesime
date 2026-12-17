@@ -121,7 +121,8 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 | Page | Contenu |
 |---|---|
 | `/` | le millésime de l'année : **carte 3D animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
-| `/appellation/{id}` | une appellation : score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
+| `/appellation/{id}` | une appellation : portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
+| `/cave` | « Ma cave en primeur » : répartir un budget fictif, avec export CSV (sélection gardée dans le navigateur) |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
 | `/docs` | documentation interactive de l'API (générée par FastAPI) |
 
@@ -189,6 +190,7 @@ millesime/
 │   └── build_report.sh          génération du rapport PDF
 ├── config/
 │   ├── appellations.csv         21 appellations géocodées
+│   ├── appellations_portraits.csv cépages, sols, surfaces (source : Wikipédia)
 │   └── millesimes_reference.csv notes de référence (Berry Bros. & Rudd), pour la validation
 ├── src/millesime/
 │   ├── settings.py              configuration par variables d'environnement
@@ -223,6 +225,7 @@ Choix techniques :
 | [Open-Meteo Historical API](https://open-meteo.com/en/docs/historical-weather-api) | températures, pluie, évapotranspiration quotidiennes | HTTPS, sans clé | CC BY 4.0 |
 | [geo.api.gouv.fr](https://geo.api.gouv.fr/) | coordonnées des communes | HTTPS, sans clé | Licence Ouverte |
 | [Berry Bros. & Rudd](https://www.bbr.com/vintage-chart) | notes des millésimes (validation uniquement) | page publique, consultée le 17/12/2026 | citation |
+| [Wikipédia](https://fr.wikipedia.org/) | portraits des appellations (source liée sur chaque fiche) | consulté le 17/12/2026 | CC BY-SA 4.0 |
 | [OpenFreeMap](https://openfreemap.org/) | fond de la carte 3D (tuiles vectorielles OpenMapTiles) | HTTPS, sans clé | données © contributeurs OpenStreetMap (ODbL) |
 | [AWS Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) | relief de la carte 3D | HTTPS, sans clé | voir la page du jeu de données |
 
@@ -330,6 +333,7 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
     verdict ;
   - US4 : je veux voir l'évolution du climat de l'appellation depuis 1950, afin d'anticiper le
     risque à long terme ;
+  - US6 : je veux répartir un budget fictif et voir sa concentration, afin de préparer ma campagne ;
   - US5 : en tant qu'analyste, je veux une API documentée, afin d'intégrer les données à mes
     outils.
 
