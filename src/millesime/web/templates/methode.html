@@ -57,7 +57,8 @@
     <li>un septembre plus sec que la normale ajoute des points, un septembre pluvieux en retire ({{ (params.poids_vendanges * params.echelle) | num(1) }} points par écart-type) ;</li>
     <li>une saison pluvieuse retire {{ (params.poids_pluie_saison * params.echelle) | num(1) }} points par écart-type ;</li>
     <li>chaque jour de gel de printemps retire {{ (params.poids_gel_par_jour * params.echelle) | num(1) }} points, dans la limite de 5 jours ;</li>
-    <li>seule une sécheresse extrême, au-delà de {{ params.seuil_secheresse | num(1) }} écart-type, retire des points.</li>
+    <li>un été plus sec que la normale ajoute des points ({{ (params.poids_stress_modere * params.echelle) | num(1) }} par écart-type) jusqu'à
+      {{ params.seuil_secheresse | num(1) }} écart-type de déficit ; au-delà, la sécheresse reprend ces points puis en retire.</li>
   </ul>
   <p>
     La formule est volontairement simple et réglée à la main. Avec quelques dizaines de saisons
