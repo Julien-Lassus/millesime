@@ -46,9 +46,9 @@
   --score-4: #5a1234;
 
   /* Écart de chaleur : divergente bleu ↔ rouge, milieu gris neutre, bras symétriques */
-  --d-m4: #2f5d1e; --d-m3: #55892f; --d-m2: #8fb553; --d-m1: #c6da94;
-  --d-0: #e9e2c6;
-  --d-1: #e3b4c6; --d-2: #c26d91; --d-3: #93305e; --d-4: #56082f;
+  --d-m4: #47722a; --d-m3: #47722a; --d-m2: #a9c474; --d-m1: #a9c474;
+  --d-0: #ece8da;
+  --d-1: #d58aaa; --d-2: #d58aaa; --d-3: #7a1442; --d-4: #7a1442;
   --wood: #8a6142;
   --d-na: transparent;
 
@@ -92,9 +92,9 @@
     --gold: #cfab5e;
     --label: #271d20;
     --score-1: #8e3a5f; --score-2: #b05080; --score-3: #d0779f; --score-4: #f0aecb;
-    --d-m4: #c3e07a; --d-m3: #93bd4e; --d-m2: #648a38; --d-m1: #46592f;
-    --d-0: #4a4238;
-    --d-1: #66394f; --d-2: #9b4470; --d-3: #cf6697; --d-4: #f5a9c8;
+    --d-m4: #a8d05c; --d-m3: #a8d05c; --d-m2: #57702f; --d-m1: #57702f;
+    --d-0: #3b3438;
+    --d-1: #8d4064; --d-2: #8d4064; --d-3: #ee8dba; --d-4: #ee8dba;
     --wood: #a67c5a;
     --map-water: #1c2631;
     --map-water-line: #34506b;
@@ -211,7 +211,7 @@ main > section { margin-block: clamp(48px, 8vw, 96px); }
 
 .scale { display: flex; align-items: center; gap: 10px; font-size: var(--fs-small); color: var(--ink-2); margin-top: 8px; }
 .scale-steps { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
-.scale-steps li { width: 15px; height: 15px; border-radius: 50%; box-shadow: inset -2px -3px 4px rgba(0, 0, 0, 0.22), inset 2px 2px 3px rgba(255, 255, 255, 0.3); }
+.scale-steps li { width: 22px; height: 12px; border-radius: 2px; }
 .table-link { font-size: var(--fs-small); margin-top: 12px; }
 
 /* Classes de la palette divergente, partagées entre bandes HTML et légende */
@@ -342,7 +342,7 @@ html { overflow-x: clip; }
 .rose-key .rose-paper { filter: none; }
 .map-legend-text { display: flex; flex-direction: column; gap: 2px; }
 .map-legend-text .scale { margin: 0; white-space: nowrap; }
-.map-legend-text .scale-steps li { width: 13px; height: 13px; }
+.map-legend-text .scale-steps li { width: 18px; height: 10px; }
 
 /* Contrôles MapLibre accordés au thème */
 .maplibregl-ctrl-group { background: var(--surface); border: 1px solid var(--rule); box-shadow: none !important; }
@@ -424,7 +424,7 @@ main > .verdict { margin-top: 40px; }
 .stripes::before { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1.5px); height: 3px; border-radius: 2px; background: var(--wood); }
 .stripe { flex: 1 1 0; position: relative; min-width: 0; }
 .stripe::before { content: ""; position: absolute; left: calc(50% - 0.5px); width: 1px; top: min(50%, var(--y)); height: max(var(--y) - 50%, 50% - var(--y)); background: var(--wood); }
-.grain { position: absolute; left: 50%; top: var(--y); width: min(130%, 17px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset -2px -3px 4px rgba(0, 0, 0, 0.25), inset 2px 2px 3px rgba(255, 255, 255, 0.32); transition: transform 120ms ease; }
+.grain { position: absolute; left: 50%; top: var(--y); width: min(130%, 17px); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; transition: transform 120ms ease; }
 .stripe:hover .grain { transform: translate(-50%, -50%) scale(1.5); }
 .stripe.is-current .grain { outline: 2px solid var(--gold); outline-offset: 2px; z-index: 1; }
 .stripes-axis { display: flex; justify-content: space-between; font-size: var(--fs-small); color: var(--ink-2); margin-top: 6px; font-variant-numeric: tabular-nums; }
@@ -453,19 +453,18 @@ main > .verdict { margin-top: 40px; }
 .contrib-pts { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
 
 /* --- Calendrier de la saison -------------------------------------------------------- */
-.cal { display: grid; gap: 6px; }
+.cal { display: grid; gap: 8px; }
 .cal-row { display: grid; grid-template-columns: 6rem minmax(0, 1fr); align-items: start; gap: 12px; }
-.cal-month { font-family: var(--font-display); font-size: var(--fs-ui); }
-.cal-days { position: relative; display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 2px; padding-bottom: 13px; }
-.cal-days::before { content: ""; position: absolute; left: -4px; right: -4px; top: 3px; height: 2px; border-radius: 2px; background: var(--wood); }
-.cal-day { position: relative; display: block; width: 100%; aspect-ratio: 1; margin-top: 3px; border-radius: 50%; box-shadow: inset -3px -4px 6px rgba(0, 0, 0, 0.22), inset 2px 3px 4px rgba(255, 255, 255, 0.3); }
+.cal-month { font-family: var(--font-display); font-size: var(--fs-ui); line-height: 30px; }
+.cal-days { display: grid; grid-template-columns: repeat(31, minmax(0, 1fr)); gap: 2px; padding-bottom: 12px; }
+.cal-day { position: relative; display: block; width: 100%; height: 30px; border-radius: 3px; }
 .cal-rain { position: absolute; left: 50%; top: calc(100% + 4px); width: calc(3px + 6px * var(--pluie)); aspect-ratio: 1; transform: translateX(-50%) rotate(45deg); border-radius: 0 50% 50% 50%; background: #4f8fd0; }
-.cal-day.is-hot { box-shadow: 0 0 0 2px var(--gold), inset -3px -4px 6px rgba(0, 0, 0, 0.22); }
-.cal-day.is-frost::after { content: ""; position: absolute; inset: 30%; border-radius: 50%; background: #fff; border: 1.5px solid #4f8fd0; }
+.cal-day.is-hot { box-shadow: inset 0 0 0 2px var(--gold); }
+.cal-day.is-frost::after { content: ""; position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; border: 1.5px solid #4f8fd0; }
 .cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; margin-top: 14px; font-size: var(--fs-small); color: var(--ink-2); }
 .cal-legend .scale { margin: 0; }
 .cal-key { display: inline-flex; align-items: center; gap: 8px; }
-.cal-key .cal-day { width: 16px; margin: 0; }
+.cal-key .cal-day { width: 14px; height: 20px; }
 .cal-key .cal-rain { position: static; width: 9px; transform: rotate(45deg); }
 .cal-table { margin-top: 16px; font-size: var(--fs-ui); overflow-x: auto; }
 .cal-table summary { cursor: pointer; color: var(--wine); }
@@ -667,7 +666,7 @@ main > .portrait::before { grid-column: 1 / -1; justify-self: center; width: 340
   .map-legend-text { min-width: 0; font-size: 12px; line-height: 1.35; }
   .map-legend-text .scale { gap: 4px; }
   .map-legend-text .scale-steps { gap: 1px; }
-  .map-legend-text .scale-steps li { width: 9px; height: 9px; }
+  .map-legend-text .scale-steps li { width: 14px; height: 9px; }
 }
 
 @media (max-width: 900px) {
