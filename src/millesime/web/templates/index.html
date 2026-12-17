@@ -2,6 +2,10 @@
 {% block title %}Millésime {{ annee }} : le classement des appellations{% endblock %}
 {% block body_class %}page-accueil{% endblock %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl-5.24.1.css">
+{% endblock %}
+
 {% block content %}
 <section class="hero" aria-labelledby="hero-annee">
   <h1 id="hero-annee" class="hero-year">{{ annee }}</h1>
@@ -13,6 +17,71 @@
       Saison du 1er avril au 30 septembre, {{ resume.n_appellations }} appellations,
       données jusqu'au {{ statut.date_derniere_donnee | fr_date }}.
     </p>
+  </div>
+</section>
+
+<section id="carte-vignoble" class="vineyard" aria-labelledby="titre-carte">
+  <div class="section-head">
+    <h2 id="titre-carte">Le vignoble en relief</h2>
+    <p>
+      Une colonne par appellation. Sa hauteur suit la chaleur utile à la vigne pendant la saison,
+      sa couleur l'écart à la normale 1991-2020. Lancez la lecture pour voir {{ tapisserie.annees | length }} saisons
+      défiler, ou cliquez sur une colonne pour vous y rendre.
+    </p>
+  </div>
+
+  <div class="map-stage">
+    <div class="map-canvas" role="application"
+         aria-label="Carte 3D des {{ resume.n_appellations }} appellations. Le classement plus bas présente les mêmes informations sous forme de liste."></div>
+
+    <p class="map-year" aria-live="polite"><span class="map-year-value">{{ annee }}</span></p>
+
+    <div class="map-legend" aria-hidden="true">
+      <div class="map-legend-heat">
+        <span>Plus fraîche</span>
+        <ol class="scale-steps">
+          {% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}
+        </ol>
+        <span>Plus chaude</span>
+      </div>
+      <ol class="map-legend-score legend-verdicts" hidden>
+        {% for _, label in verdicts_ordre | reverse %}
+        <li><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <aside class="map-panel" hidden aria-live="polite">
+      <button type="button" class="map-panel-close" aria-label="Fermer">×</button>
+      <p class="map-panel-region"></p>
+      <h3 class="map-panel-title"></h3>
+      <dl class="map-panel-facts"></dl>
+      <a class="map-panel-link" href="#">Ouvrir la fiche</a>
+    </aside>
+
+    <div class="map-tooltip" role="tooltip" hidden></div>
+    <p class="map-offline" hidden>Fond de carte indisponible hors connexion : seuls les contours des régions sont affichés.</p>
+  </div>
+
+  <div class="map-controls">
+    <button type="button" class="map-play" aria-pressed="false">
+      <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+      <span class="map-play-label">Lecture</span>
+    </button>
+    <div class="map-timeline">
+      <label for="map-annee" class="visually-hidden">Millésime affiché</label>
+      <input id="map-annee" type="range"
+             min="0" max="{{ tapisserie.annees | length - 1 }}" step="1" value="{{ tapisserie.annees | length - 1 }}">
+      <div class="map-ticks" aria-hidden="true">
+        <span>{{ tapisserie.annees[0] }}</span><span>{{ tapisserie.annees[-1] }}</span>
+      </div>
+    </div>
+    <div class="map-metric" role="radiogroup" aria-label="Mesure affichée">
+      <button type="button" role="radio" aria-checked="true" data-metric="chaleur">Chaleur</button>
+      <button type="button" role="radio" aria-checked="false" data-metric="score">Score</button>
+    </div>
+    <button type="button" class="map-reset">Vue d'ensemble</button>
   </div>
 </section>
 
@@ -49,39 +118,35 @@
     </p>
   </div>
 
-  <div class="ranking-layout">
-    <ol class="meter-list">
-      {% for r in classement %}
-      <li>
-        <a class="meter-row" href="/appellation/{{ r.id }}?annee={{ annee }}">
-          <span class="meter-rank">{{ loop.index }}</span>
-          <span class="meter-name">
-            <span class="meter-app">{{ r.nom }}</span>
-            <span class="meter-region">{{ r.region }}</span>
-          </span>
-          <span class="meter-bar" aria-hidden="true">
-            <span class="meter-fill v{{ verdict_rank[r.verdict] }}" style="width: {{ r.score }}%"></span>
-          </span>
-          <span class="meter-score">{{ r.score }}</span>
-          <span class="meter-verdict">{{ r.verdict }}</span>
-          <span class="meter-analogue">{% if r.analogue %}comme {{ r.analogue }}{% endif %}</span>
-        </a>
-      </li>
-      {% endfor %}
-    </ol>
+  <ol class="legend-verdicts ranking-summary">
+    {% for _, label in verdicts_ordre %}
+    <li><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }} : {{ resume.verdicts[label] }}</li>
+    {% endfor %}
+  </ol>
 
-    <figure class="map-figure">
-      <div id="carte" class="chart chart-map" role="img"
-           aria-label="Carte des {{ resume.n_appellations }} appellations, colorées selon leur verdict {{ annee }}."></div>
-      <figcaption>
-        <ol class="legend-verdicts">
-          {% for _, label in verdicts_ordre %}
-          <li><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }} ({{ resume.verdicts[label] }})</li>
-          {% endfor %}
-        </ol>
-      </figcaption>
-    </figure>
-  </div>
-  <script type="application/json" id="data-classement">{{ classement | tojson }}</script>
+  <ol class="meter-list">
+    {% for r in classement %}
+    <li>
+      <a class="meter-row" href="/appellation/{{ r.id }}?annee={{ annee }}">
+        <span class="meter-rank">{{ loop.index }}</span>
+        <span class="meter-name">
+          <span class="meter-app">{{ r.nom }}</span>
+          <span class="meter-region">{{ r.region }}</span>
+        </span>
+        <span class="meter-bar" aria-hidden="true">
+          <span class="meter-fill v{{ verdict_rank[r.verdict] }}" style="width: {{ r.score }}%"></span>
+        </span>
+        <span class="meter-score">{{ r.score }}</span>
+        <span class="meter-verdict">{{ r.verdict }}</span>
+        <span class="meter-analogue">{% if r.analogue %}comme {{ r.analogue }}{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
 </section>
+{% endblock %}
+
+{% block scripts_extra %}
+  <script src="/static/vendor/maplibre-gl-5.24.1.js" defer></script>
+  <script src="/static/js/carte.js?v={{ version }}" defer></script>
 {% endblock %}
