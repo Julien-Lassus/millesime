@@ -31,6 +31,10 @@ class Settings:
         return self.config_dir / "millesimes_reference.csv"
 
     @property
+    def portraits_file(self) -> Path:
+        return self.config_dir / "appellations_portraits.csv"
+
+    @property
     def daily_file(self) -> Path:
         return self.processed_dir / "daily.csv.gz"
 
