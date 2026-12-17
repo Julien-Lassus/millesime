@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -72,3 +74,23 @@ def test_demarrage_sans_donnees_transformees(settings):
         write_raw_json(settings.raw_dir, make_season("test-nord", year))
     with TestClient(create_app(settings)) as c:
         assert c.get("/health").json()["status"] == "ok"
+
+
+def test_rechargement_apres_mise_a_jour_en_arriere_plan(settings):
+    """Démarrage sur la copie (statut « en cours »), puis la mise à jour aboutit."""
+    for year in range(2015, 2026):
+        write_raw_json(settings.raw_dir, make_season("test-nord", year))
+    run(settings, fetch_status="pending")
+    with TestClient(create_app(settings)) as c:
+        assert c.get("/health").json()["source"] == "mise_a_jour_en_cours"
+        assert "en cours de mise à jour" in c.get("/").text
+
+        # La mise à jour en arrière-plan ajoute la saison 2026 et réécrit les fichiers
+        write_raw_json(settings.raw_dir, make_season("test-nord", 2026, tmean=23))
+        status = run(settings, fetch_status="ok")
+        assert status["derniere_saison"] == 2026
+
+        os.utime(settings.status_file, (1, 1))  # garantit un mtime différent en test rapide
+        health = c.get("/health").json()
+        assert health["source"] == "api"
+        assert health["derniere_saison"] == 2026
