@@ -13,6 +13,7 @@ from millesime import __version__
 from millesime.analytics.score import PARAMS, VERDICTS
 from millesime.etl.transform import INDICATEURS
 from millesime.web.data import DataStore, NotFoundError
+from millesime.web.locator import locator
 
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 templates = Jinja2Templates(directory=TEMPLATES_DIR)
@@ -199,6 +200,8 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
         courbes=store.heat_curves(app_id, [annee, *voisins]),
         voisins=voisins,
         calendrier=store.calendar(app_id, annee),
+        portrait=store.portrait(app_id),
+        situation=locator(saison["appellation"]["lat"], saison["appellation"]["lon"]),
     )
     return templates.TemplateResponse(request, "appellation.html", ctx)
 
