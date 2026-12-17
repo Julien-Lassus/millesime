@@ -206,6 +206,13 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
     return templates.TemplateResponse(request, "appellation.html", ctx)
 
 
+@router.get("/cave", response_class=HTMLResponse)
+def cave(request: Request) -> HTMLResponse:
+    store = _store(request)
+    ctx = _context(request, classement=store.ranking(store.latest_year))
+    return templates.TemplateResponse(request, "cave.html", ctx)
+
+
 @router.get("/methode", response_class=HTMLResponse)
 def methode(request: Request) -> HTMLResponse:
     ctx = _context(
