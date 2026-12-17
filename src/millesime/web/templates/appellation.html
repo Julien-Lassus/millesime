@@ -147,14 +147,14 @@
 <section class="stripes-section" aria-labelledby="titre-bandes">
   <div class="section-head">
     <h2 id="titre-bandes">La chaleur de chaque saison depuis {{ bandes[0].annee }}</h2>
-    <p>Une bande par saison : bleue plus fraîche, rouge plus chaude que la normale 1991-2020. Cliquez pour changer de millésime.</p>
+    <p>Un grain par saison, sur le sarment de la normale 1991-2020 : au-dessus et pourpre quand elle a été plus chaude, au-dessous et vert quand elle a été plus fraîche. Cliquez pour changer de millésime.</p>
   </div>
   {# Une seule zone cliquable : les bandes font 4 à 13 px de large, trop étroites pour être
      chacune une cible tactile. Le sélecteur de millésime reste l'accès au clavier. #}
   <div class="stripes" role="img" data-app="{{ app.id }}"
        data-annees="{{ bandes | map(attribute='annee') | join(',') }}"
        aria-label="Chaleur de chaque saison de {{ bandes[0].annee }} à {{ bandes[-1].annee }} ; {{ annee }} est encadrée. Le sélecteur de millésime permet de changer d'année.">
-    {% for b in bandes %}<span class="stripe {{ b.z | stripe }}{% if b.annee == annee %} is-current{% endif %}" title="{{ b.annee }} : indice de Huglin {{ b.huglin | num }}, {{ b.z | ecart }}"></span>{% endfor %}
+    {% for b in bandes %}<span class="stripe{% if b.annee == annee %} is-current{% endif %}" style="--y: {{ [8, [92, 50 - (b.z or 0) * 17] | min] | max | round(1) }}%" title="{{ b.annee }} : indice de Huglin {{ b.huglin | num }}, {{ b.z | ecart }}"><i class="grain {{ b.z | stripe }}"></i></span>{% endfor %}
   </div>
   <div class="stripes-axis" aria-hidden="true">
     <span>{{ bandes[0].annee }}</span><span>{{ bandes[-1].annee }}</span>
@@ -166,7 +166,7 @@
     <h2 id="titre-calendrier">La saison {{ annee }} jour par jour</h2>
     <p>
       La couleur compare la température maximale du jour à la moyenne 1991-2020 du même mois.
-      Survolez une case pour lire le détail.
+      Un grain par jour, une goutte quand il a plu : survolez-le pour lire le détail.
     </p>
   </div>
   <div class="cal" aria-hidden="true">
@@ -177,7 +177,7 @@
         {% for j in m.jours %}
         <span class="cal-day {{ j.ecart | jour }}{% if j.canicule %} is-hot{% endif %}{% if j.gel %} is-frost{% endif %}"
               title="{{ '1er' if j.jour == 1 else j.jour }} {{ m.mois | mois }} : de {{ j.tmin | num }} à {{ j.tmax | num }} °C, {{ j.pluie | num(1) }} mm de pluie{% if j.canicule %}, canicule{% endif %}{% if j.gel %}, gel{% endif %}">
-          {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="height: {{ [j.pluie * 4, 100] | min | round | int }}%"></i>{% endif -%}
+          {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="--pluie: {{ [j.pluie / 25, 1] | min | round(2) }}"></i>{% endif -%}
         </span>
         {% endfor %}
       </div>
@@ -190,7 +190,7 @@
       <ol class="scale-steps">{% for s in ["m4","m3","m2","m1","0","1","2","3","4"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
       <span>8 °C au-dessus</span>
     </span>
-    <span class="cal-key"><span class="cal-day d0"><i class="cal-rain" style="height: 60%"></i></span>Pluie (barre pleine : 25 mm)</span>
+    <span class="cal-key"><i class="cal-rain" style="--pluie: 1"></i>Pluie (grosse goutte : 25 mm ou plus)</span>
     <span class="cal-key"><span class="cal-day d0 is-hot"></span>35 °C ou plus</span>
     <span class="cal-key"><span class="cal-day d0 is-frost"></span>Gel</span>
   </div>
