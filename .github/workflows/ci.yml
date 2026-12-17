@@ -12,8 +12,8 @@ jobs:
     name: Qualité (ruff, pytest, ShellCheck)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
       - name: Dépendances
         run: uv sync --locked
       - name: Lint Python
@@ -28,7 +28,7 @@ jobs:
     needs: qualite
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Déploiement, comme le ferait le correcteur
         run: ./deploy.sh --no-browser
       - name: L'application répond
@@ -54,8 +54,8 @@ jobs:
       run:
         shell: bash   # Git Bash sous Windows
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
       - name: Déploiement en mode local
