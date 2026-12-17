@@ -245,7 +245,8 @@ Détail complet sur la page `/methode` de l'application.
   septembre, bilan hydrique de juin à août, fraîcheur des nuits de septembre.
 - **Normale** : moyenne et écart-type 1991-2020 de chaque appellation (standard de l'OMM).
 - **Score sur 100** : 50 pour une saison ordinaire, puis des points ajoutés ou retirés par
-  facteur. La chaleur est favorable jusqu'à un optimum, puis pénalisée (2003). La formule est
+  facteur. La chaleur est favorable jusqu'à un optimum, puis pénalisée (2003) ; un déficit en
+  eau modéré est favorable, une sécheresse extrême ne l'est plus. La formule est
   réglée à la main et affichée en entier : il y a trop peu de saisons pour entraîner un modèle.
 - **Millésimes voisins** : les trois saisons complètes les plus proches (distance euclidienne
   sur les écarts normalisés).
