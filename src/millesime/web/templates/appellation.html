@@ -38,6 +38,31 @@
   </div>
 </section>
 
+{% if portrait %}
+<section class="portrait" aria-labelledby="titre-portrait">
+  <div class="portrait-text">
+    <h2 id="titre-portrait">Portrait de l'appellation</h2>
+    <p class="portrait-lede">{{ portrait.repere }}</p>
+    <dl class="portrait-facts">
+      <div><dt>Vins</dt><dd>{{ portrait.couleurs }}</dd></div>
+      <div><dt>Cépages</dt><dd>{{ portrait.cepages }}</dd></div>
+      {% if portrait.sols %}<div><dt>Sols</dt><dd>{{ portrait.sols }}</dd></div>{% endif %}
+      {% if portrait.superficie_ha %}<div><dt>Surface</dt><dd>{{ portrait.superficie_ha | int | num }} hectares{% if portrait.annee_superficie %} ({{ portrait.annee_superficie }}){% endif %}</dd></div>{% endif %}
+      {% if portrait.reconnaissance %}<div><dt>Reconnue le</dt><dd>{{ portrait.reconnaissance }}</dd></div>{% endif %}
+    </dl>
+    <p class="portrait-source">D'après <a href="{{ portrait.source }}">l'article de Wikipédia</a> (CC BY-SA 4.0), consulté le {{ portrait.consulte_le | fr_date }}.</p>
+  </div>
+  <figure class="locator">
+    <svg viewBox="-6 -6 {{ situation.size + 12 }} {{ situation.size + 12 }}" role="img" aria-label="{{ app.nom }} sur la carte de France">
+      <path class="locator-land" d="{{ situation.path }}"/>
+      <circle class="locator-halo" cx="{{ situation.x }}" cy="{{ situation.y }}" r="11"/>
+      <circle class="locator-dot" cx="{{ situation.x }}" cy="{{ situation.y }}" r="4.5"/>
+    </svg>
+    <figcaption>{{ app.commune }} ({{ app.departement }})</figcaption>
+  </figure>
+</section>
+{% endif %}
+
 <section class="voisins" aria-labelledby="titre-voisins">
   <h2 id="titre-voisins">{{ annee }} ressemble à</h2>
   {% if saison.voisins %}
