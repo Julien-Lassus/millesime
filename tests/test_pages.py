@@ -23,7 +23,30 @@ def test_accueil(client):
     assert r.status_code == 200
     assert "la plus chaude depuis 1991 dans les 2 appellations" in r.text
     assert 'id="data-tapisserie"' in r.text
+    assert 'id="carte-vignoble"' in r.text  # carte 3D
+    assert "/static/vendor/maplibre-gl-5.24.1.js" in r.text  # servie localement, pas de CDN
     assert "Weather data by Open-Meteo.com" in r.text  # attribution CC BY obligatoire
+
+
+def test_donnees_de_la_carte(client):
+    """La carte anime chaque appellation de saison en saison : coordonnées, Huglin, écart, score."""
+    store = client.app.state.store
+    tap = store.tapestry()
+    row = tap["appellations"][0]
+    assert {"id", "nom", "lat", "lon", "z", "huglin", "score"} <= set(row)
+    assert len(row["score"]) == len(tap["annees"]) == len(row["huglin"])
+    # Nord → sud : la première appellation est la plus septentrionale
+    assert tap["appellations"][0]["lat"] >= tap["appellations"][-1]["lat"]
+
+
+def test_ressources_de_la_carte_servies(client):
+    for path in (
+        "/static/js/carte.js",
+        "/static/vendor/maplibre-gl-5.24.1.js",
+        "/static/vendor/maplibre-gl-5.24.1.css",
+        "/static/vendor/france-metropole.json",
+    ):
+        assert client.get(path).status_code == 200, path
 
 
 def test_fiche_appellation_et_choix_du_millesime(client):
