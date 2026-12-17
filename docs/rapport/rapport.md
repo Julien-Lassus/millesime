@@ -63,6 +63,7 @@ météo détaillée de chaque vignoble.
 | US3 | acheteuse | les écarts à la normale | comprendre le verdict | fiche d'appellation |
 | US4 | acheteuse | l'évolution de l'appellation | mesurer le risque à long terme | historique et carte |
 | US5 | analyste | une API documentée | réutiliser les données | `/docs`, export CSV |
+| US6 | acheteuse | répartir un budget fictif | préparer la campagne | « Ma cave en primeur » |
 
 Le **produit minimum viable** couvrait US1 à US3 : récupérer la météo, calculer les indicateurs et
 afficher un classement. La carte en relief, l'historique long et la validation sont venus ensuite,
@@ -83,6 +84,16 @@ les trois millésimes voisins et chaque indicateur à côté de sa normale.
 
 ![La fiche d'une appellation](../img/fiche.png){width=100%}
 
+La fiche présente aussi le **portrait** de l'appellation (cépages, sols, surface, situation) et la
+**saison jour par jour** : on y voit d'un coup d'œil les canicules, les pluies et les gels.
+
+Enfin, **« Ma cave en primeur »** conclut la démarche de Claire : elle répartit un budget entre les
+appellations retenues, voit le score moyen pondéré, la concentration par région et la part placée
+sur des saisons difficiles, puis exporte le tout en CSV. C'est une simulation : aucune commande,
+aucun prix inventé.
+
+![Ma cave en primeur](../img/cave.png){width=100%}
+
 Le même service expose une API JSON documentée, et la page « Méthode » affiche la formule, sa
 validation et ses limites.
 
@@ -93,6 +104,7 @@ validation et ses limites.
 - **Météo** : [Open-Meteo](https://open-meteo.com/), API historique sans clé, modèle
   `era5_seamless` (réanalyses ERA5 et ERA5-Land). Cinq variables quotidiennes par appellation.
 - **Communes** : [geo.api.gouv.fr](https://geo.api.gouv.fr/).
+- **Portraits des appellations** : articles de [Wikipédia](https://fr.wikipedia.org/) (CC BY-SA 4.0).
 - **Notes de référence** : [Berry Bros. & Rudd](https://www.bbr.com/vintage-chart), utilisées
   uniquement pour valider le score.
 
