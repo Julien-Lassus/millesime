@@ -301,23 +301,28 @@ class DataStore:
         )
 
     def tapestry(self) -> dict:
-        """Matrice appellations (nord → sud) × années de l'écart de chaleur à la normale."""
+        """Matrice appellations (nord → sud) × années : écart de chaleur, Huglin et score.
+
+        Sert à la tapisserie climatique et à la carte 3D animée de 1950 à aujourd'hui.
+        """
         years = self.years
-        piv = self.indicators.pivot(index="appellation", columns="annee", values="z_huglin")
-        hug = self.indicators.pivot(index="appellation", columns="annee", values="huglin")
+        pivots = {
+            key: self.indicators.pivot(index="appellation", columns="annee", values=col)
+            for key, col in (("z", "z_huglin"), ("huglin", "huglin"), ("score", "score"))
+        }
         rows = []
         for _, m in self.appellations.iterrows():
-            z = piv.loc[m["id"]].reindex(years) if m["id"] in piv.index else None
-            h = hug.loc[m["id"]].reindex(years) if m["id"] in hug.index else None
-            rows.append(
-                {
-                    "id": m["id"],
-                    "nom": m["nom"],
-                    "region": m["region"],
-                    "z": list(z.values) if z is not None else [None] * len(years),
-                    "huglin": list(h.values) if h is not None else [None] * len(years),
-                }
-            )
+            row = {
+                "id": m["id"],
+                "nom": m["nom"],
+                "region": m["region"],
+                "lat": float(m["lat"]),
+                "lon": float(m["lon"]),
+            }
+            for key, piv in pivots.items():
+                values = piv.loc[m["id"]].reindex(years) if m["id"] in piv.index else None
+                row[key] = list(values.values) if values is not None else [None] * len(years)
+            rows.append(row)
         return _clean({"annees": years, "appellations": rows})
 
     def heat_curves(self, app_id: str, years: list[int]) -> dict:
