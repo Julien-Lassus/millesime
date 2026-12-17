@@ -100,8 +100,8 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **PR #21** : habillage vigne et vin (SVG originaux dans `web/static/img/`), page d'appellation
   illustrée (étiquette, cycle de la vigne, bouteilles, sols) et correctif du clic sur la carte.
   Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent`. 55 tests.
-- **PR #22** : plus de grilles de cases ; grains sur sarments (tapisserie, bandes, calendrier) et
-  échelle de maturation vert → pourpre (tokens `--d-*`), aussi sur les rosaces.
+- **PR #22 et suivante** : grains sur sarments essayés puis retirés (illisibles) ; graphiques plats,
+  5 niveaux vert → pourpre (tokens `--d-*`), aussi sur les rosaces.
 - **PR #23** : copie de secours complète 1950-2026 (1 617 saisons). `--update-snapshot` ne
   recalcule pas les indicateurs : lancer ensuite `uv run python -m millesime.etl`.
 - Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre

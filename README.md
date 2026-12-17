@@ -120,7 +120,7 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 | Page | Contenu |
 |---|---|
-| `/` | le millésime de l'année : **carte animée** (« le vignoble en relief »), tapisserie de grains sur sarments (21 appellations × saisons depuis 1950) et classement |
+| `/` | le millésime de l'année : **carte animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
 | `/appellation/{id}` | une appellation : portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
 | `/cave` | « Ma cave en primeur » : répartir un budget fictif, avec export CSV (sélection gardée dans le navigateur) |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
