@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}Ma cave en primeur{% endblock %}
+{% block body_class %}page-cave{% endblock %}
+
+{% block content %}
+<section class="cave" aria-labelledby="titre-cave" data-annee="{{ latest_year }}">
+  <div class="section-head">
+    <h1 id="titre-cave" class="cave-title">Ma cave en primeur</h1>
+    <p>
+      Répartissez un budget entre les appellations que vous suivez. C'est une simulation : rien
+      n'est commandé ni payé, et la sélection reste dans ce navigateur.
+    </p>
+  </div>
+
+  <noscript><p>La cave a besoin de JavaScript pour enregistrer votre sélection.</p></noscript>
+
+  <div class="cave-tools">
+    <label class="cave-field">Budget (€)
+      <input id="cave-budget" name="budget" type="number" min="0" step="100" inputmode="numeric">
+    </label>
+    <form id="cave-add" class="cave-field">
+      <label for="cave-app">Ajouter une appellation {{ latest_year }}</label>
+      <span class="cave-add-row">
+        <select id="cave-app" name="appellation">
+          {% for r in classement %}
+          <option value="{{ r.id }}">{{ r.nom }} ({{ r.score }} sur 100)</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="button">Ajouter</button>
+      </span>
+    </form>
+  </div>
+
+  <p id="cave-empty" class="cave-empty" hidden>
+    Votre cave est vide. Ajoutez une appellation ci-dessus, ou depuis une fiche pour choisir un
+    millésime plus ancien.
+  </p>
+
+  <div id="cave-content" hidden>
+    <div class="cave-actions">
+      <button type="button" class="button button-quiet" data-split="egal">Répartir à parts égales</button>
+      <button type="button" class="button button-quiet" data-split="score">Répartir selon les scores</button>
+    </div>
+    <table class="data-table cave-table">
+      <thead>
+        <tr>
+          <th scope="col">Appellation</th>
+          <th scope="col" class="num">Score</th>
+          <th scope="col">Poids</th>
+          <th scope="col" class="num">Montant</th>
+          <th scope="col">Prix par bouteille (€)</th>
+          <th scope="col" class="num">Bouteilles</th>
+          <th scope="col"><span class="visually-hidden">Retirer</span></th>
+        </tr>
+      </thead>
+      <tbody id="cave-lines"></tbody>
+    </table>
+
+    <div class="cave-summary" aria-live="polite">
+      <div>
+        <h2>Score moyen de la sélection</h2>
+        <p class="cave-score"><span id="cave-score">—</span> <span class="muted">sur 100, pondéré par les montants</span></p>
+        <ul id="cave-alerts" class="cave-alerts"></ul>
+      </div>
+      <div>
+        <h2>Répartition par région</h2>
+        <ul id="cave-regions" class="cave-regions"></ul>
+      </div>
+    </div>
+
+    <div class="cave-actions">
+      <button type="button" id="cave-export" class="button">Exporter en CSV</button>
+      <button type="button" id="cave-clear" class="button button-quiet">Vider la cave</button>
+    </div>
+    <p class="muted cave-note">
+      Le score décrit la météo de la saison. Il n'a été confronté aux notes des guides que pour les
+      rouges, et n'est concluant qu'à Bordeaux : <a href="/methode">voir la méthode</a>.
+    </p>
+  </div>
+</section>
+{% endblock %}
