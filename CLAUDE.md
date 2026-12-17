@@ -102,6 +102,8 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent`. 55 tests.
 - **PR #22** : plus de grilles de cases ; grains sur sarments (tapisserie, bandes, calendrier) et
   échelle de maturation vert → pourpre (tokens `--d-*`), aussi sur les rosaces.
+- **PR #23** : copie de secours complète 1950-2026 (1 617 saisons). `--update-snapshot` ne
+  recalcule pas les indicateurs : lancer ensuite `uv run python -m millesime.etl`.
 - Vérifier les conclusions job par job avant de fusionner : `gh pr checks --watch` peut rendre
   un code 0 alors qu'un job est annulé (#16 et #17 fusionnées ainsi, puis CI de `develop` verte).
 - **Branche `feature/docs`** (non fusionnée, checkout dans le worktree
@@ -111,10 +113,8 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 
 ### Reste à faire, dans l'ordre
 
-1. Vérifier la fin de la récupération : `tail logs/backfill.log` et
-   `find data/raw -name '*.json' | wc -l` (cible : 21 × 77 = 1 617).
-2. Figer la copie de secours : `uv run python -m millesime.etl --update-snapshot`, puis
-   commiter `data/snapshot/daily.csv.gz` (sur une branche, puis PR).
+1. ~~Récupération de l'historique~~ : terminée.
+2. ~~Figer la copie de secours~~ : fait (PR #23).
 3. ~~Validation et réglage du score~~ : fait (PR #11).
 4. Après la récupération complète seulement (les textes de l'app citent la première année),
    prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
