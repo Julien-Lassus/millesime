@@ -62,6 +62,10 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - `etl/` : extraction, transformation, pipeline (`python -m millesime.etl`) ;
   - `analytics/` : `score.py`, `analogues.py`, `backtest.py` ;
   - `web/` : FastAPI et Jinja2.
+    - `static/css/` : `millesime.css` (socle : tokens, en-tête, boutons) puis une feuille par page
+      (`accueil`, `fiche`, `cave`, `methode`) ;
+    - `static/js/vin.js` : le vin animé des ouvertures (WebGL, repli SVG), contrat en tête de fichier ;
+    - `static/js/socle.js`, `classement.js`, `fiche.js` : en-tête et transitions, tri du classement, fiche ;
     - `static/js/millesime.js` : tapisserie et courbe de chaleur (ECharts) ;
     - `static/js/carte.js` : carte MapLibre en relief, « rosaces de saison » en SVG ;
     - `static/js/cave.js` : page `/cave`, sélection gardée en `localStorage` ;
@@ -89,11 +93,15 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   essayés puis retirés (« ça manque de clarté »). Les graphiques restent plats.
 - Couleurs de chaleur : vert (plus frais) → pourpre (plus chaud), 5 niveaux francs (tokens `--d-*`
   de `millesime.css`), communs à la tapisserie, au calendrier et aux rosaces.
+- Refonte du 19/12 (**à valider par Julien**) : la surface du vin est la tendance de la chaleur depuis
+  1950, chaque goutte est une saison. Pas de pastilles 01/02/03, de mot coloré dans les titres ni de
+  cartes arrondies empilées.
 - Carte : le fond en relief plaît. Les colonnes 3D rouges ont été remplacées par les rosaces.
 
 ## Pièges connus
 
-- CSS et JS sont en cache un jour (`?v=0.1.0`) : recharger sans le cache (Cmd+Maj+R).
+- CSS et JS sont en cache un jour. Leur URL porte une empreinte du contenu, calculée **au démarrage** :
+  relancer l'app après un changement, ou recharger sans le cache (Cmd+Maj+R).
 - Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent` : un clic sur
   la carte était cassé sans que les clics simulés le montrent.
 - `gh pr checks --watch` peut rendre un code 0 alors qu'un job est annulé : vérifier que les
@@ -123,13 +131,14 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 
 ### Reste à faire, dans l'ordre
 
-1. Faire valider le design actuel par Julien (dernier changement : PR #24, graphiques plats).
+1. Faire valider la refonte visuelle du 19/12 par Julien (branche `feature/design-moderne`, pas encore
+   commitée), puis ouvrir la PR vers `develop`.
 2. Prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
    `uv run python -m millesime.etl` avant, pour éviter le bandeau « copie de secours ».
 3. Relire le README et le rapport : ils doivent décrire le design actuel ; revérifier le tableau
    « normale, 2003, 2026 » avec l'historique complet ; **ajouter le nom de la collègue**
    (demandé, pas encore donné). Puis `bash scripts/build_report.sh`.
-4. Relancer l'audit Lighthouse (le 100/100/100 date d'avant la refonte visuelle).
+4. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
 5. Fusionner `feature/docs`, puis faire la release : PR de `develop` vers `main` et tag `v1.0.0`.
 6. Test final : `git clone` dans un dossier vierge, puis `./deploy.sh`, avec et sans Docker.
 7. Envoi au prof : lien GitHub, README et PDF.

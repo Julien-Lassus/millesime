@@ -1,0 +1,63 @@
+/* Méthode (longue lecture) et page 404 */
+/* Le vin occupe une hauteur fixe en bas, le texte s'arrête toujours au-dessus des gouttes */
+.methode-ouverture { --verre: clamp(340px, 34vw, 480px); min-height: 0; padding-bottom: calc(var(--verre) * 0.56); }
+.methode-ouverture .vin { top: auto; height: var(--verre); }
+.methode-intro { max-width: 46rem; padding-block: clamp(16px, 3vw, 40px) 0; }
+.methode-intro h1, .not-found h1 { font-family: var(--font-display); font-weight: 500; font-size: var(--fs-titre); line-height: 0.98; letter-spacing: -0.03em; font-variation-settings: "opsz" 96; text-wrap: balance; margin-bottom: 24px; }
+.methode-intro .lede, .not-found .lede { font-size: var(--fs-lede); line-height: 1.45; color: var(--ink); max-width: 56ch; }
+
+.lecture { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); padding: clamp(48px, 8vw, 112px) var(--bord); }
+.sommaire { position: sticky; top: 100px; align-self: start; font-size: var(--fs-ui); }
+.sommaire ol { list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--rule); }
+.sommaire a { display: flex; align-items: center; min-height: 44px; padding: 8px 0 8px 16px; margin-left: -1px; border-left: 2px solid transparent; color: var(--ink-2); text-decoration: none; line-height: 1.3; }
+.sommaire a:hover, .sommaire a.est-actif { color: var(--ink); border-left-color: var(--wine); }
+
+.prose > :not(.table-scroll) { max-width: var(--measure); }
+.prose { min-width: 0; font-size: 1.125rem; line-height: 1.65; }
+.prose h2 { margin: 2.2em 0 0.5em; font-size: clamp(1.75rem, 3.4vw, 2.5rem); letter-spacing: -0.02em; line-height: 1.05; }
+.prose h2:first-child { margin-top: 0; }
+.prose ul { padding-left: 1.2em; }
+.prose li { margin-bottom: 0.5em; }
+.prose p.muted { font-size: var(--fs-ui); }
+
+/* Indicateurs : le nom en Bodoni, l'explication à côté */
+.defs { margin: 1.5em 0; border-top: 1px solid var(--rule); }
+.defs dt { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.15; letter-spacing: -0.01em; padding-top: 1.1em; }
+.defs dd { margin: 0.3em 0 0; padding-bottom: 1.1em; color: var(--ink-2); font-size: var(--fs-body); border-bottom: 1px solid var(--rule); }
+
+/* Barème : une échelle de 0 à 100 graduée aux seuils de verdict */
+.bareme { margin: 2em 0 1.5em; }
+.bareme ol { display: flex; list-style: none; margin: 0; padding: 0; gap: 2px; }
+.bareme-bande li { flex-basis: 0; min-width: 0; height: 56px; display: flex; align-items: center; padding-inline: 12px; border-radius: 3px; font-size: var(--fs-small); font-weight: 600; color: #fff; }
+.bareme-bande li > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bareme-bande li.v1 { color: var(--ink); }
+.bareme-bande li.v2 { background: color-mix(in srgb, var(--score-2) 94%, #000); }
+.bareme-graduation { margin-top: 8px !important; gap: 2px !important; font-size: var(--fs-small); color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.bareme-graduation li { flex-basis: 0; position: relative; min-height: 1.5em; border-left: 1px solid var(--axis); padding-left: 6px; }
+.bareme-graduation .fin { position: absolute; right: 0; top: 0; font-weight: 400; }
+.bareme-graduation b { font-weight: 400; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .bareme-bande li.v1 { color: #fff; } :root:not([data-theme="light"]) .bareme-bande li.v3, :root:not([data-theme="light"]) .bareme-bande li.v4 { color: #2b0b19; } }
+
+.table-scroll { max-width: 56rem; overflow-x: auto; margin: 1.5em 0; -webkit-overflow-scrolling: touch; }
+.validation { min-width: 560px; font-size: var(--fs-ui); }
+.validation .num { padding-right: 16px; white-space: normal; }
+.validation tbody th { min-width: 9rem; padding-right: 16px; }
+.validation thead th { vertical-align: bottom; line-height: 1.25; }
+.validation tbody th { font-family: var(--font-display); font-weight: 500; font-size: 1.125rem; }
+.validation .num { font-size: 1.125rem; }
+
+/* 404 */
+.not-found { display: flex; align-items: flex-start; }
+.not-found-texte { max-width: 40rem; padding-top: clamp(24px, 8vw, 96px); }
+.not-found .button { margin-top: 12px; }
+
+@media (max-width: 1023px) {
+  .lecture { grid-template-columns: minmax(0, 1fr); }
+  .sommaire { position: static; border-bottom: 1px solid var(--rule); padding-bottom: 16px; }
+  .sommaire ol { display: flex; flex-wrap: wrap; gap: 4px 20px; border-left: 0; }
+  .sommaire a { border-left: 0; padding: 10px 0; margin: 0; min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .prose { font-size: var(--fs-body); }
+  .bareme-bande li { padding-inline: 6px; height: 48px; }
+}

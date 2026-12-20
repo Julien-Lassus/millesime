@@ -94,7 +94,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.middleware("http")
     async def cache_static(request: Request, call_next):
         # Bibliothèques versionnées dans leur nom : cache long ; CSS/JS du site : un jour
-        # (leur URL change avec ?v=<version>).
+        # (leur URL change avec leur contenu : ?v=<empreinte>).
         response = await call_next(request)
         path = request.url.path
         if path.startswith("/static/vendor/"):
