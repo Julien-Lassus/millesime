@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 from datetime import date, datetime
 from pathlib import Path
 
@@ -97,8 +98,23 @@ templates.env.filters.update(
     jour=day_class,
     mois=mois_nom,
 )
+
+
+def empreinte_statique() -> str:
+    """Empreinte du CSS et du JS du site : leur URL change dès que leur contenu change,
+    sans quoi le navigateur garderait un jour l'ancienne version en cache."""
+    racine = Path(__file__).parent / "static"
+    condense = hashlib.sha256()
+    for fichier in sorted([*racine.glob("css/*.css"), *racine.glob("js/*.js")]):
+        condense.update(fichier.read_bytes())
+    return condense.hexdigest()[:10]
+
+
 templates.env.globals.update(
-    version=__version__, verdict_rank=VERDICT_RANK, verdicts_ordre=VERDICTS
+    empreinte=empreinte_statique(),
+    version=__version__,
+    verdict_rank=VERDICT_RANK,
+    verdicts_ordre=VERDICTS,
 )
 
 
@@ -151,6 +167,15 @@ def score_explanation(composantes: list[dict]) -> str:
     return f"Le facteur principal : {phrase} {fr_num(abs(pts))} points."
 
 
+def vin_national(tapisserie: dict) -> dict:
+    """Surface du vin : écart de chaleur moyen des appellations, saison par saison."""
+    serie = []
+    for i in range(len(tapisserie["annees"])):
+        zs = [r["z"][i] for r in tapisserie["appellations"] if r["z"][i] is not None]
+        serie.append(round(sum(zs) / len(zs), 2) if zs else None)
+    return {"annees": tapisserie["annees"], "serie": serie}
+
+
 def _store(request: Request) -> DataStore:
     return request.app.state.store
 
@@ -166,13 +191,15 @@ def accueil(request: Request) -> HTMLResponse:
     store = _store(request)
     annee = store.latest_year
     summary = store.summary(annee)
+    tapisserie = store.tapestry()
     ctx = _context(
         request,
         annee=annee,
         resume=summary,
         phrases=hero_sentences(summary),
         classement=store.ranking(annee),
-        tapisserie=store.tapestry(),
+        tapisserie=tapisserie,
+        vin=vin_national(tapisserie),
     )
     return templates.TemplateResponse(request, "index.html", ctx)
 
@@ -188,6 +215,7 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
     except NotFoundError as exc:
         raise HTTPException(status_code=404, detail=str(exc.args[0])) from exc
     voisins = [v["annee"] for v in saison["voisins"]]
+    bandes = store.stripes(app_id)
     ctx = _context(
         request,
         annee=annee,
@@ -196,7 +224,8 @@ def fiche(request: Request, app_id: str, annee: int | None = None) -> HTMLRespon
         rang=rang,
         n_appellations=len(store.appellation_ids()),
         explication=score_explanation(saison["composantes"]),
-        bandes=store.stripes(app_id),
+        bandes=bandes,
+        vin={"annees": [b["annee"] for b in bandes], "serie": [b["z"] for b in bandes]},
         courbes=store.heat_curves(app_id, [annee, *voisins]),
         voisins=voisins,
         calendrier=store.calendar(app_id, annee),
@@ -221,5 +250,6 @@ def methode(request: Request) -> HTMLResponse:
         params=PARAMS,
         verdicts=VERDICTS,
         validation=_store(request).validation(),
+        vin=vin_national(_store(request).tapestry()),
     )
     return templates.TemplateResponse(request, "methode.html", ctx)

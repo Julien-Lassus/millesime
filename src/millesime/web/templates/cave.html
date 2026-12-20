@@ -2,21 +2,34 @@
 {% block title %}Ma cave en primeur{% endblock %}
 {% block body_class %}page-cave{% endblock %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/cave.css?v={{ empreinte }}">
+{% endblock %}
+
 {% block content %}
-<section class="cave" aria-labelledby="titre-cave" data-annee="{{ latest_year }}">
-  <div class="section-head with-art">
-    <img class="page-art" src="/static/img/grappe-blanche.svg" alt="" width="110" height="143">
+<section class="ouverture cave cave-ouverture" aria-labelledby="titre-cave" data-annee="{{ latest_year }}">
+  <div class="vin" data-vin data-niveau="0.06" aria-hidden="true"></div>
+  <div class="cave-intro">
     <h1 id="titre-cave" class="cave-title">Ma cave en primeur</h1>
-    <p>
+    <p class="cave-lede">
       Répartissez un budget entre les appellations que vous suivez. C'est une simulation : rien
       n'est commandé ni payé, et la sélection reste dans ce navigateur.
     </p>
   </div>
+  <div class="cave-verre">
+    <div class="cave-etiquette" aria-live="polite">
+      <p class="cave-etiquette-titre">Score moyen de la sélection</p>
+      <p class="cave-score"><span id="cave-score">—</span><span class="cave-sur">sur 100</span></p>
+      <p id="cave-score-note" class="cave-etiquette-note">Pondéré par les montants.</p>
+    </div>
+  </div>
+</section>
 
+<section class="cave-outil" aria-label="Composer la cave">
   <noscript><p>La cave a besoin de JavaScript pour enregistrer votre sélection.</p></noscript>
 
   <div class="cave-tools">
-    <label class="cave-field">Budget (€)
+    <label class="cave-field" for="cave-budget">Budget (€)
       <input id="cave-budget" name="budget" type="number" min="0" step="100" inputmode="numeric">
     </label>
     <form id="cave-add" class="cave-field">
@@ -32,51 +45,48 @@
     </form>
   </div>
 
-  <p id="cave-empty" class="cave-empty" hidden>
-    Votre cave est vide. Ajoutez une appellation ci-dessus, ou depuis une fiche pour choisir un
-    millésime plus ancien.
+  <p id="cave-undo" class="cave-undo" role="status" hidden>
+    <span id="cave-undo-text"></span>
+    <button type="button" id="cave-undo-btn" class="button button-quiet">Annuler</button>
   </p>
 
-  <div id="cave-content" hidden>
-    <div class="cave-actions">
-      <button type="button" class="button button-quiet" data-split="egal">Répartir à parts égales</button>
-      <button type="button" class="button button-quiet" data-split="score">Répartir selon les scores</button>
-    </div>
-    <table class="data-table cave-table">
-      <thead>
-        <tr>
-          <th scope="col">Appellation</th>
-          <th scope="col" class="num">Score</th>
-          <th scope="col">Poids</th>
-          <th scope="col" class="num">Montant</th>
-          <th scope="col">Prix par bouteille (€)</th>
-          <th scope="col" class="num">Bouteilles</th>
-          <th scope="col"><span class="visually-hidden">Retirer</span></th>
-        </tr>
-      </thead>
-      <tbody id="cave-lines"></tbody>
-    </table>
-
-    <div class="cave-summary" aria-live="polite">
-      <div>
-        <h2>Score moyen de la sélection</h2>
-        <p class="cave-score"><span id="cave-score">—</span> <span class="muted">sur 100, pondéré par les montants</span></p>
-        <ul id="cave-alerts" class="cave-alerts"></ul>
-      </div>
-      <div>
-        <h2>Répartition par région</h2>
-        <ul id="cave-regions" class="cave-regions"></ul>
-      </div>
-    </div>
-
-    <div class="cave-actions">
-      <button type="button" id="cave-export" class="button">Exporter en CSV</button>
-      <button type="button" id="cave-clear" class="button button-quiet">Vider la cave</button>
-    </div>
-    <p class="muted cave-note">
-      Le score décrit la météo de la saison. Il n'a été confronté aux notes des guides que pour les
-      rouges, et n'est concluant qu'à Bordeaux : <a href="/methode">voir la méthode</a>.
+  <div id="cave-empty" class="cave-empty" hidden>
+    <p class="cave-empty-titre">Votre cave est vide</p>
+    <p>
+      Choisissez une appellation dans la liste ci-dessus, puis « Ajouter ». Pour un millésime plus
+      ancien, ajoutez-le depuis la fiche de l'appellation.
     </p>
+  </div>
+
+  <div id="cave-content" class="cave-compo" hidden>
+    <div class="cave-liste">
+      <h2 class="cave-h">Partage du budget</h2>
+      <ol id="cave-bar" class="cave-bar" aria-label="Part du budget par appellation"></ol>
+      <div class="cave-actions">
+        <button type="button" class="button button-quiet" data-split="egal">Répartir à parts égales</button>
+        <button type="button" class="button button-quiet" data-split="score">Répartir selon les scores</button>
+      </div>
+      <ul id="cave-lines" class="cave-lignes"></ul>
+    </div>
+
+    <aside class="cave-recap" aria-label="Récapitulatif" aria-live="polite">
+      <h2 class="cave-h">Récapitulatif</h2>
+      <dl class="cave-chiffres">
+        <div><dt>Budget</dt><dd id="cave-total-budget">—</dd></div>
+        <div><dt>Bouteilles</dt><dd id="cave-total-btl">—</dd></div>
+      </dl>
+      <h3 class="cave-h3">Répartition par région</h3>
+      <ul id="cave-regions" class="cave-regions"></ul>
+      <ul id="cave-alerts" class="cave-alerts"></ul>
+      <div class="cave-actions">
+        <button type="button" id="cave-export" class="button">Exporter en CSV</button>
+        <button type="button" id="cave-clear" class="button button-quiet">Vider la cave</button>
+      </div>
+      <p class="muted cave-note">
+        Le score décrit la météo de la saison. Il n'a été confronté aux notes des guides que pour les
+        rouges, et n'est concluant qu'à Bordeaux : <a href="/methode">voir la méthode</a>.
+      </p>
+    </aside>
   </div>
 </section>
 {% endblock %}

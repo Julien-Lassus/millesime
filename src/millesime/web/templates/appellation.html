@@ -3,199 +3,207 @@
 {% block title %}{{ app.nom }} {{ annee }} : fiche millésime{% endblock %}
 {% block body_class %}page-fiche{% endblock %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/fiche.css?v={{ empreinte }}">
+  <noscript><style>.chart-curve { display: none; }</style></noscript>
+{% endblock %}
+
+{% block scripts_charts %}<script src="/static/vendor/echarts-5.5.1.min.js" defer></script>{% endblock %}
+{% block scripts_extra %}
+  <script src="/static/js/fiche.js?v={{ empreinte }}" defer></script>
+{% endblock %}
+
 {% block content %}
-<nav class="crumbs" aria-label="Fil d'Ariane">
-  <a href="/">Classement {{ latest_year }}</a>
-</nav>
+{% set rang_verdict = verdict_rank[saison.verdict] %}
+{# Le nom est composé aussi grand que son mot le plus long le permet #}
+{% set blanc = portrait and portrait.couleurs.startswith("Blanc") %}
+{% set mot = app.nom.replace("-", "- ").split(" ") | map("length") | max %}
 
-{% set couleurs = portrait.couleurs if portrait else "Rouge" %}
-{% set blanc = couleurs.startswith("Blanc") or couleurs.startswith("Effervescent") %}
-<div class="domaine">
-  <header class="etiquette">
-    <img class="etiquette-leaf" src="/static/img/feuille.svg" alt="" width="64" height="54">
-    <p class="etiquette-region">{{ app.region }}</p>
+{# La plus haute goutte à gauche (40 premières saisons) : fiche.css garde le texte au-dessus d'elle #}
+{% set z_max = [([0] + (vin.serie[:40] | reject("none") | list)) | max, 2.5] | min %}
+<section class="ouverture ouverture--haute fiche-ouverture" style="--libre: {{ (0.6 - 0.08 * z_max) | round(3) }}fr; --pleine: {{ (0.4 + 0.08 * z_max) | round(3) }}fr" aria-label="{{ app.nom }} {{ annee }}">
+  <div class="vin" data-vin data-annees='{{ vin.annees | tojson }}' data-serie='{{ vin.serie | tojson }}'
+       data-annee="{{ annee }}" aria-hidden="true"></div>
+
+  <div class="fiche-nom{% if app.nom | length > 18 %} est-long{% endif %}" style="--mot: {{ mot }}">
     <h1 class="fiche-title">{{ app.nom }}</h1>
-    <p class="etiquette-year">{{ annee }}</p>
-    {% if portrait %}<p class="etiquette-cepages">{{ portrait.cepages }}</p>{% endif %}
-    <p class="etiquette-place">Météo relevée à {{ app.commune }} ({{ app.departement }})</p>
-    <p class="sceau v{{ verdict_rank[saison.verdict] }}">
-      <span class="verdict-figure">{{ saison.score }}</span><span class="verdict-max">sur 100</span>
-    </p>
-  </header>
-
-  <div class="domaine-side">
-    <div class="domaine-grappes">
-      <img src="/static/img/grappe-{{ 'blanche' if blanc else 'noire' }}.svg" alt="" width="150" height="195">
-      {% if couleurs == "Rouge et blanc" %}<img src="/static/img/grappe-blanche.svg" alt="" width="120" height="156">{% endif %}
-    </div>
-    <section class="verdict" aria-labelledby="titre-verdict">
-      <h2 id="titre-verdict" class="visually-hidden">Verdict {{ annee }}</h2>
-      <p class="verdict-label"><span class="swatch v{{ verdict_rank[saison.verdict] }}"></span>{{ saison.verdict }}</p>
-      <p>{{ explication }}</p>
-      <p class="muted">
+    <div class="verdict">
+      <p class="verdict-texte">{{ explication }}</p>
+      <p class="verdict-rang">
         {{ rang }}<sup>{{ "er" if rang == 1 else "e" }}</sup> sur {{ n_appellations }} appellations en {{ annee }}.
         {% if not saison.complete %}Saison en cours, données jusqu'au {{ saison.date_fin | fr_date }}.{% endif %}
         {% if saison.reference %}Note {{ saison.reference.source }} : {{ saison.reference.note }} sur 10.{% endif %}
       </p>
-      <button type="button" class="button" data-cave-add data-app="{{ app.id }}" data-annee="{{ annee }}">Ajouter à ma cave</button>
-      <form class="year-picker" method="get" action="/appellation/{{ app.id }}">
-        <label for="annee">Changer de millésime</label>
-        <select id="annee" name="annee" data-autosubmit>
-          {% for a in annees | reverse %}
-          <option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ a }}</option>
-          {% endfor %}
-        </select>
-        <button type="submit" class="js-hide">Afficher</button>
-      </form>
-    </section>
+      <div class="verdict-actions">
+        <button type="button" class="button" data-cave-add data-app="{{ app.id }}" data-annee="{{ annee }}">Ajouter à ma cave</button>
+        <form class="year-picker" method="get" action="/appellation/{{ app.id }}">
+          <label for="annee">Changer de millésime</label>
+          <select id="annee" name="annee" data-autosubmit>
+            {% for a in annees | reverse %}
+            <option value="{{ a }}" {% if a == annee %}selected{% endif %}>{{ a }}</option>
+            {% endfor %}
+          </select>
+          <button type="submit" class="button button-quiet js-hide">Afficher</button>
+        </form>
+      </div>
+    </div>
   </div>
-</div>
 
-{% if calendrier %}
-<section class="cycle" aria-labelledby="titre-cycle">
+  <div class="etiquette">
+    <p class="etiquette-region">{{ app.region }}</p>
+    <p class="etiquette-year">{{ annee }}</p>
+    {% if calendrier %}
+    {# La gravure de l'étiquette : la température maximale de chaque jour, d'avril à septembre #}
+    <svg class="etiquette-gravure" viewBox="0 0 183 64" preserveAspectRatio="none" aria-hidden="true">
+      {% set debuts = {4: 0, 5: 30, 6: 61, 7: 91, 8: 122, 9: 153} %}
+      <path d="{% for m in calendrier %}{% for j in m.jours %}{% if j.tmax is not none %}M{{ debuts[m.mois] + j.jour - 0.5 }} 64V{{ (64 - [[(j.tmax - 4) * 1.6, 2] | max, 63] | min) | round(1) }}{% endif %}{% endfor %}{% endfor %}"/>
+    </svg>
+    <p class="etiquette-legende">Un trait par jour, d'avril à septembre : plus il est haut, plus il a fait chaud.</p>
+    {% endif %}
+    {% if portrait %}<p class="etiquette-cepages">{{ portrait.cepages }}</p>{% endif %}
+    <p class="etiquette-place">Météo relevée à {{ app.commune }} ({{ app.departement }})</p>
+    <p class="sceau s{{ rang_verdict }}">
+      <span class="verdict-figure">{{ saison.score }}</span>
+      <span class="verdict-max">sur 100</span>
+      <span class="verdict-label">{{ saison.verdict }}</span>
+    </p>
+  </div>
+</section>
+
+{# --- Le score, facteur par facteur : mesure, normale et effet sur une même ligne --- #}
+{% set mesure = {"chaleur": "huglin", "canicule": "jours_chauds", "vendanges": "pluie_vendanges",
+                 "pluie_saison": "pluie_saison", "gel": "jours_gel", "secheresse": "bilan_hydrique"} %}
+{% set ind = {} %}
+{% for i in saison.indicateurs %}{% set _ = ind.update({i.code: i}) %}{% endfor %}
+{% set pas = namespace(cumul=50.0, bas=0.0) %}
+{% for c in saison.composantes %}
+  {% set pas.cumul = pas.cumul + (c.points or 0) %}
+  {% set pas.bas = [pas.bas, pas.cumul] | min %}
+{% endfor %}
+{% set total = pas.cumul %}
+{% set bas = pas.bas %}
+{% macro pos(x) %}{{ ((x - bas) / (100 - bas) * 100) | round(2) }}%{% endmacro %}
+
+<section class="score-detail" aria-labelledby="titre-score" style="--base: {{ pos(50) }}">
   <div class="section-head">
+    <h2 id="titre-score">Ce qui fait le score</h2>
+    <p>Chaque facteur ajoute ou retire des points à une base de 50, celle d'une saison ordinaire.
+      La normale est celle de 1991-2020, calculée sur {{ saison.n_saisons_reference }} saisons complètes.</p>
+  </div>
+  <table class="cascade">
+    <thead>
+      <tr>
+        <th scope="col">La saison en chiffres</th>
+        <th scope="col" class="num">{{ annee }}</th>
+        <th scope="col" class="num">Normale</th>
+        <th scope="col">Points</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr class="cascade-base">
+        <th scope="row">Une saison ordinaire</th><td></td><td></td>
+        <td class="cascade-piste" style="--a: {{ pos(0) }}; --b: {{ pos(50) }}; --fin: {{ pos(50) }}">
+          <div><i class="cascade-barre base"></i><span class="cascade-pts">50</span></div>
+        </td>
+      </tr>
+      {% set marche = namespace(de=50.0) %}
+      {% for c in saison.composantes %}
+      {% set pts = c.points or 0 %}
+      {% set fin = marche.de + pts %}
+      {% set i = ind[mesure[c.code]] %}
+      {% set d = 1 if i.unite == "°C" else 0 %}
+      <tr>
+        <th scope="row">{{ i.libelle }}<span class="cascade-ecart">{{ i.ecart_normalise | ecart }}</span></th>
+        <td class="num">{{ i.valeur | num(d) }}<span class="unit">{{ i.unite }}</span></td>
+        <td class="num cascade-normale"><span>{{ i.normale | num(d) }}</span></td>
+        <td class="cascade-piste" style="--a: {{ pos([marche.de, fin] | min) }}; --b: {{ pos([marche.de, fin] | max) }}; --fin: {{ pos(fin) }}">
+          <div><i class="cascade-barre {{ 'pos' if pts >= 0.5 else ('neg' if pts <= -0.5 else 'nul') }}"></i><span class="cascade-pts">{{ pts | signed }}</span></div>
+        </td>
+      </tr>
+      {% set marche.de = fin %}
+      {% endfor %}
+      <tr class="cascade-total">
+        <th scope="row">Score {{ annee }}<span class="cascade-ecart">{{ saison.verdict }}{% if total < -0.5 %}. La somme passe sous zéro : le score s'arrête à 0{% endif %}</span></th><td></td><td></td>
+        <td class="cascade-piste" style="--a: {{ pos(0) }}; --b: {{ pos(saison.score) }}">
+          <div><i class="cascade-barre v{{ rang_verdict }}"></i><span class="cascade-pts">{{ saison.score }}</span></div>
+        </td>
+      </tr>
+      {% for i in saison.indicateurs if i.code not in mesure.values() %}
+      {% set d = 1 if i.unite == "°C" else 0 %}
+      <tr class="cascade-hors">
+        <th scope="row">{{ i.libelle }}<span class="cascade-ecart">{{ i.ecart_normalise | ecart }}</span></th>
+        <td class="num">{{ i.valeur | num(d) }}<span class="unit">{{ i.unite }}</span></td>
+        <td class="num cascade-normale"><span>{{ i.normale | num(d) }}</span></td>
+        <td>N'entre pas dans le score.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+{# --- La saison : la frise de la vigne et, sous chaque étape, les jours du mois --- #}
+{% if calendrier %}
+{% set stades = {4: "Débourrement", 5: "Feuillaison", 6: "Floraison", 7: "Nouaison", 8: "Véraison", 9: "Vendanges"} %}
+<section class="saison" aria-labelledby="titre-cycle">
+  <div class="saison-tete">
     <h2 id="titre-cycle">La vigne en {{ annee }}, du bourgeon à la vendange</h2>
     <p>Les étapes habituelles de la vigne, mois par mois, avec le temps qu'il a fait à {{ app.commune }}.</p>
   </div>
-  {% set stades = {4: "Débourrement", 5: "Feuillaison", 6: "Floraison", 7: "Nouaison", 8: "Véraison", 9: "Vendanges"} %}
-  <ol class="cycle-list">
-    {% for m in calendrier %}
-    <li class="cycle-step">
-      <img src="/static/img/stade-{{ m.mois }}.svg" alt="" width="120" height="120">
-      <h3>{{ stades[m.mois] }}</h3>
-      <p class="cycle-month">{{ m.mois | mois }}</p>
-      <p class="cycle-temp">{{ m.tmax_moyenne | num(1) }} °C</p>
-      <p>{{ (m.tmax_moyenne - m.tmax_normale) | signed(1) }} °C sur la normale</p>
-      <p>{{ m.pluie | num }} mm de pluie</p>
-      {% if m.canicule %}<p class="cycle-alert">{{ m.canicule }} jour{{ "s" if m.canicule > 1 else "" }} à 35 °C ou plus</p>{% endif %}
-      {% if m.gel %}<p class="cycle-alert">{{ m.gel }} jour{{ "s" if m.gel > 1 else "" }} de gel</p>{% endif %}
-    </li>
-    {% endfor %}
-  </ol>
-</section>
-{% endif %}
-
-{% if portrait %}
-<section class="portrait" aria-labelledby="titre-portrait">
-  <div class="portrait-text">
-    <h2 id="titre-portrait">Portrait de l'appellation</h2>
-    <p class="portrait-lede">{{ portrait.repere }}</p>
-    <dl class="portrait-facts">
-      <div><dt>Vins</dt><dd>{{ portrait.couleurs }}</dd></div>
-      <div><dt>Cépages</dt><dd>{{ portrait.cepages }}</dd></div>
-      {% if portrait.sols %}<div><dt>Sols</dt><dd>{{ portrait.sols }}</dd></div>{% endif %}
-      {% if portrait.superficie_ha %}<div><dt>Surface</dt><dd>{{ portrait.superficie_ha | int | num }} hectares{% if portrait.annee_superficie %} ({{ portrait.annee_superficie }}){% endif %}</dd></div>{% endif %}
-      {% if portrait.reconnaissance %}<div><dt>Reconnue le</dt><dd>{{ portrait.reconnaissance }}</dd></div>{% endif %}
-    </dl>
-    <p class="portrait-source">D'après <a href="{{ portrait.source }}">l'article de Wikipédia</a> (CC BY-SA 4.0), consulté le {{ portrait.consulte_le | fr_date }}.</p>
-  </div>
-  {% if portrait.sols %}
-  <figure class="terroir">
-    <svg viewBox="0 0 220 210" role="img" aria-label="Coupe illustrée des sols">
-      <path class="soil-vine" d="M110 62V30M110 40C96 30 88 34 84 26M110 34C124 24 134 30 138 20"/>
-      <circle class="soil-berry" cx="103" cy="47" r="5"/><circle class="soil-berry" cx="113" cy="47" r="5"/><circle class="soil-berry" cx="108" cy="56" r="5"/>
-      <path class="soil-1" d="M0 62Q55 52 110 62T220 60V96Q165 104 110 96T0 100Z"/>
-      <path class="soil-2" d="M0 100Q55 88 110 96T220 96V150Q165 160 110 150T0 146Z"/>
-      <path class="soil-3" d="M0 146Q55 140 110 150T220 150V210H0Z"/>
-      {% for x, y, r in [(22,82,6),(52,74,4),(160,80,7),(196,72,4),(38,118,8),(78,130,5),(146,122,6),(188,128,9),(30,176,11),(84,188,7),(138,170,9),(192,184,6)] %}
-      <ellipse class="soil-stone" cx="{{ x }}" cy="{{ y }}" rx="{{ r * 1.3 }}" ry="{{ r }}"/>
+  <div class="cal" role="group" tabindex="0" aria-labelledby="titre-calendrier" aria-describedby="aide-calendrier">
+    <ol class="frise">
+      {% for m in calendrier %}
+      <li class="mois">
+        <div class="mois-stade">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            {% if loop.first %}<path d="M-900 100C-420 60-160 120 15 92"/>{% endif %}
+            <path d="{% if loop.last %}{% if blanc %}M14 92C40 86 70 90 106 84{% endif %}M105 84C300 60 560 120 1000 70{% else %}M105 84.2C114 82 126 94 135 91.8{% endif %}"/>
+          </svg>
+          {# Raisin blanc : pas de grains violets à la véraison ni aux vendanges #}
+          {% if blanc and m.mois == 9 %}<img class="stade-blanc" src="/static/img/grappe-blanche.svg" alt="" width="120" height="120">
+          {% else %}<img src="/static/img/stade-{{ 7 if blanc and m.mois == 8 else m.mois }}.svg" alt="" width="120" height="120">{% endif %}
+        </div>
+        <div class="mois-meteo">
+          <h3>{{ stades[m.mois] }}</h3>
+          <p class="mois-nom">{{ m.mois | mois }}</p>
+          <p class="mois-temp">{{ m.tmax_moyenne | num(1) }}<span> °C</span></p>
+          <p>{{ (m.tmax_moyenne - m.tmax_normale) | signed(1) }} °C sur la normale</p>
+          <p>{{ m.pluie | num }} mm de pluie</p>
+          {% if m.canicule %}<p class="mois-alerte">{{ m.canicule }} jour{{ "s" if m.canicule > 1 else "" }} à 35 °C ou plus</p>{% endif %}
+          {% if m.gel %}<p class="mois-alerte">{{ m.gel }} jour{{ "s" if m.gel > 1 else "" }} de gel</p>{% endif %}
+        </div>
+        <div class="cal-days" aria-hidden="true">
+          {% for j in m.jours %}
+          <span class="cal-day" title="{{ '1er' if j.jour == 1 else j.jour }} {{ m.mois | mois }} : de {{ j.tmin | num(1) }} à {{ j.tmax | num(1) }} °C{% if j.ecart is not none %} ; {% if j.ecart | abs < 0.5 %}proche de la normale{% else %}{{ j.ecart | abs | num }} °C {{ 'au-dessus' if j.ecart >= 0 else 'au-dessous' }} de la normale{% endif %}{% endif %} ; {{ j.pluie | num(1) }} mm de pluie{% if j.canicule %} ; canicule{% endif %}{% if j.gel %} ; gel{% endif %}">
+            <b class="{{ j.ecart | jour }}{% if j.canicule %} is-hot{% endif %}{% if j.gel %} is-frost{% endif %}">{% if j.canicule %}{{ j.tmax | num }}{% elif j.gel %}{{ j.tmin | round | int | num }}{% endif %}</b>
+            {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="--pluie: {{ [j.pluie / 25, 1] | min | round(2) }}"></i>{% endif -%}
+          </span>
+          {% endfor %}
+        </div>
+      </li>
       {% endfor %}
-      <path class="soil-root" d="M110 62C108 96 96 108 90 140S80 180 70 196M110 70C118 104 134 112 138 142S156 176 160 192M108 98C100 104 70 102 60 112M122 112C132 110 160 104 172 110"/>
-    </svg>
-    <figcaption>{{ portrait.sols }}</figcaption>
-  </figure>
-  {% endif %}
-  <figure class="locator">
-    <svg viewBox="-6 -6 {{ situation.size + 12 }} {{ situation.size + 12 }}" role="img" aria-label="{{ app.nom }} sur la carte de France">
-      <path class="locator-land" d="{{ situation.path }}"/>
-      <circle class="locator-halo" cx="{{ situation.x }}" cy="{{ situation.y }}" r="11"/>
-      <circle class="locator-dot" cx="{{ situation.x }}" cy="{{ situation.y }}" r="4.5"/>
-    </svg>
-    <figcaption>{{ app.commune }} ({{ app.departement }})</figcaption>
-  </figure>
-</section>
-{% endif %}
-
-<section class="voisins" aria-labelledby="titre-voisins">
-  <h2 id="titre-voisins">{{ annee }} ressemble à</h2>
-  {% if saison.voisins %}
-  <ol class="voisins-list">
-    {% for v in saison.voisins %}
-    <li>
-      <a href="/appellation/{{ app.id }}?annee={{ v.annee }}" class="voisin">
-        <svg class="bouteille" viewBox="0 0 90 250" aria-hidden="true">
-          <path class="verre" d="M33 6h24v58c0 14 24 26 24 52v118c0 8-5 12-12 12H21c-7 0-12-4-12-12V116c0-26 24-38 24-52z"/>
-          <path class="capsule" d="M33 6h24v34H33z"/>
-          <path class="reflet" d="M18 120v106"/>
-          <rect class="bouteille-etiquette" x="13" y="132" width="64" height="72" rx="2"/>
-          <text class="bouteille-annee" x="45" y="170">{{ v.annee }}</text>
-          <text class="bouteille-score" x="45" y="190">{{ v.score }} / 100</text>
-        </svg>
-        <span class="voisin-year visually-hidden">{{ v.annee }}</span>
-        <span class="voisin-score"><span class="swatch v{{ verdict_rank[v.verdict] }}"></span>{{ v.verdict }}, {{ v.score }} sur 100</span>
-        <span class="voisin-sim">Proximité {{ v.similarite | num }} %</span>
-        {% if v.reference %}<span class="voisin-ref">{{ v.reference.source }} : {{ v.reference.note }} sur 10</span>{% endif %}
-      </a>
-    </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-  <p class="muted">Pas encore assez de saisons complètes pour trouver des millésimes voisins.</p>
-  {% endif %}
-</section>
-
-<section class="stripes-section" aria-labelledby="titre-bandes">
-  <div class="section-head">
-    <h2 id="titre-bandes">La chaleur de chaque saison depuis {{ bandes[0].annee }}</h2>
-    <p>Un point par saison. La ligne est la normale 1991-2020 : au-dessus et pourpre, la saison a été plus chaude ; au-dessous et vert, plus fraîche. Cliquez pour changer de millésime.</p>
+    </ol>
+    <p class="cal-bulle" role="status" hidden></p>
   </div>
-  {# Une seule zone cliquable : les bandes font 4 à 13 px de large, trop étroites pour être
-     chacune une cible tactile. Le sélecteur de millésime reste l'accès au clavier. #}
-  <div class="stripes" role="img" data-app="{{ app.id }}"
-       data-annees="{{ bandes | map(attribute='annee') | join(',') }}"
-       aria-label="Chaleur de chaque saison de {{ bandes[0].annee }} à {{ bandes[-1].annee }} ; {{ annee }} est encadrée. Le sélecteur de millésime permet de changer d'année.">
-    {% for b in bandes %}<span class="stripe{% if b.annee == annee %} is-current{% endif %}" style="--y: {{ [8, [92, 50 - (b.z or 0) * 17] | min] | max | round(1) }}%" title="{{ b.annee }} : indice de Huglin {{ b.huglin | num }}, {{ b.z | ecart }}"><i class="grain {{ b.z | stripe }}"></i></span>{% endfor %}
-  </div>
-  <div class="stripes-axis" aria-hidden="true">
-    <span>{{ bandes[0].annee }}</span><span>{{ bandes[-1].annee }}</span>
-  </div>
-</section>
-
-<section class="calendar" aria-labelledby="titre-calendrier">
-  <div class="section-head">
-    <h2 id="titre-calendrier">La saison {{ annee }} jour par jour</h2>
-    <p>
-      La couleur compare la température maximale du jour à la moyenne 1991-2020 du même mois.
-      Une case par jour, une goutte quand il a plu : survolez une case pour lire le détail.
-    </p>
-  </div>
-  <div class="cal" aria-hidden="true">
-    {% for m in calendrier %}
-    <div class="cal-row">
-      <span class="cal-month">{{ m.mois | mois }}</span>
-      <div class="cal-days">
-        {% for j in m.jours %}
-        <span class="cal-day {{ j.ecart | jour }}{% if j.canicule %} is-hot{% endif %}{% if j.gel %} is-frost{% endif %}"
-              title="{{ '1er' if j.jour == 1 else j.jour }} {{ m.mois | mois }} : de {{ j.tmin | num }} à {{ j.tmax | num }} °C, {{ j.pluie | num(1) }} mm de pluie{% if j.canicule %}, canicule{% endif %}{% if j.gel %}, gel{% endif %}">
-          {%- if j.pluie and j.pluie >= 1 %}<i class="cal-rain" style="--pluie: {{ [j.pluie / 25, 1] | min | round(2) }}"></i>{% endif -%}
-        </span>
-        {% endfor %}
-      </div>
+  <div class="cal-lecture">
+    <div>
+      <h3 id="titre-calendrier">La saison {{ annee }} jour par jour</h3>
+      <p id="aide-calendrier">Une case par jour. La couleur compare la température maximale du jour à la moyenne
+        1991-2020 du même mois. Survolez ou touchez une case pour lire le détail, ou parcourez les jours avec les flèches du clavier.</p>
     </div>
-    {% endfor %}
-  </div>
-  <div class="cal-legend" aria-hidden="true">
-    <span class="scale">
-      <span>8 °C sous la normale</span>
-      <ol class="scale-steps">{% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
-      <span>8 °C au-dessus</span>
-    </span>
-    <span class="cal-key"><i class="cal-rain" style="--pluie: 1"></i>Pluie (grosse goutte : 25 mm ou plus)</span>
-    <span class="cal-key"><span class="cal-day d0 is-hot"></span>35 °C ou plus</span>
-    <span class="cal-key"><span class="cal-day d0 is-frost"></span>Gel</span>
+    <ul class="cal-legend" aria-hidden="true">
+      <li class="scale">
+        <span>8 °C sous la normale</span>
+        <ol class="scale-steps">{% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+        <span>8 °C au-dessus</span>
+      </li>
+      <li><span class="cal-cle"><b class="d3 is-hot">35</b></span>35 °C ou plus, avec la maximale du jour</li>
+      <li><span class="cal-cle"><b class="dm1 is-frost">−1</b></span>Gel, avec la minimale du jour</li>
+      <li><span class="cal-cle-pluie"><i style="height: 25%"></i><i style="height: 60%"></i><i style="height: 100%"></i></span>Pluie (barre la plus haute : 25 mm ou plus)</li>
+    </ul>
   </div>
   <details class="cal-table">
     <summary>Voir le résumé mois par mois</summary>
+    <div class="cal-table-defile">
     <table class="data-table">
       <thead>
         <tr>
@@ -220,62 +228,41 @@
         {% endfor %}
       </tbody>
     </table>
+    </div>
   </details>
 </section>
+{% endif %}
 
-<section class="indicators" aria-labelledby="titre-indicateurs">
-  <div class="section-head">
-    <h2 id="titre-indicateurs">La saison {{ annee }} en chiffres</h2>
-    <p>Comparée à la normale 1991-2020, calculée sur {{ saison.n_saisons_reference }} saisons complètes.</p>
-  </div>
-  <table class="data-table">
-    <thead>
-      <tr>
-        <th scope="col">Indicateur</th>
-        <th scope="col" class="num">{{ annee }}</th>
-        <th scope="col" class="num">Normale</th>
-        <th scope="col">Écart à la normale</th>
-      </tr>
-    </thead>
-    <tbody>
-      {% for i in saison.indicateurs %}
-      {% set z = i.ecart_normalise %}
-      <tr>
-        <th scope="row">{{ i.libelle }}</th>
-        <td class="num">{{ i.valeur | num(1 if i.unite == "°C" else 0) }}<span class="unit">{{ i.unite }}</span></td>
-        <td class="num muted">{{ i.normale | num(1 if i.unite == "°C" else 0) }}</td>
-        <td>
-          <span class="zbar" aria-hidden="true">
-            {% if z is not none %}
-            {% set w = [ (z | abs) * 12.5, 50 ] | min %}
-            <span class="zbar-fill {{ 'pos' if z > 0 else 'neg' }}" style="width: {{ w }}%"></span>
-            {% endif %}
-          </span>
-          <span class="zbar-text">{{ z | ecart }}</span>
-        </td>
-      </tr>
-      {% endfor %}
-    </tbody>
-  </table>
-</section>
-
-<section class="score-detail" aria-labelledby="titre-score">
-  <div class="section-head">
-    <h2 id="titre-score">Ce qui fait le score</h2>
-    <p>Chaque facteur ajoute ou retire des points à une base de 50, celle d'une saison ordinaire.</p>
-  </div>
-  <ul class="contrib-list">
-    {% for c in saison.composantes %}
-    {% set pts = c.points or 0 %}
-    <li class="contrib">
-      <span class="contrib-label">{{ c.libelle }}</span>
-      <span class="contrib-bar" aria-hidden="true">
-        <span class="contrib-fill {{ 'pos' if pts > 0 else 'neg' }}" style="width: {{ [ (pts | abs) * 1.5, 50 ] | min }}%"></span>
-      </span>
-      <span class="contrib-pts">{{ pts | signed }}</span>
+{# --- Les trois millésimes voisins --- #}
+<section class="voisins bande-cave" aria-labelledby="titre-voisins">
+  <h2 id="titre-voisins">{{ annee }} ressemble à</h2>
+  {% if saison.voisins %}
+  <ol class="voisins-list">
+    {% for v in saison.voisins %}
+    <li>
+      <a href="/appellation/{{ app.id }}?annee={{ v.annee }}" class="voisin">
+        <svg class="bouteille" viewBox="0 0 150 500" aria-hidden="true">
+          <path class="verre" d="M55 10h40v128c0 34 43 40 43 92v248c0 12-8 18-20 18H32c-12 0-20-6-20-18V230c0-52 43-58 43-92z"/>
+          <path class="reflet" d="M24 236c0-26 14-38 26-50-5 16-12 26-12 50v238c-8 0-14-3-14-10z"/>
+          <path class="capsule" d="M53 24a6 6 0 0 1 0-12V6c0-3 2-5 5-5h34c3 0 5 2 5 5v6a6 6 0 0 1 0 12v82H53z"/>
+          <rect class="bouteille-etiquette" x="12" y="258" width="126" height="168"/>
+          <rect class="bouteille-filet" x="18" y="264" width="114" height="156"/>
+          <text class="bouteille-annee" x="75" y="330">{{ v.annee }}</text>
+          <path class="bouteille-filet" d="M40 350h70"/>
+          <text class="bouteille-score" x="75" y="388">{{ v.score }}</text>
+          <text class="bouteille-sur" x="75" y="406">sur 100</text>
+        </svg>
+        <span class="visually-hidden">{{ v.annee }}</span>
+        <span class="voisin-score">{{ v.verdict }}<span class="visually-hidden">, {{ v.score }} sur 100</span></span>
+        <span class="voisin-sim">Proximité {{ v.similarite | num }} %</span>
+        {% if v.reference %}<span class="voisin-sim">{{ v.reference.source }} : {{ v.reference.note }} sur 10</span>{% endif %}
+      </a>
     </li>
     {% endfor %}
-  </ul>
+  </ol>
+  {% else %}
+  <p class="muted">Pas encore assez de saisons complètes pour trouver des millésimes voisins.</p>
+  {% endif %}
 </section>
 
 <section class="curve-section" aria-labelledby="titre-courbe">
@@ -289,5 +276,82 @@
   <div id="courbe" class="chart chart-curve" role="img"
        aria-label="Chaleur cumulée de la saison {{ annee }} comparée à {{ voisins | join(', ') }} et à la normale."></div>
   <script type="application/json" id="data-courbe">{{ {"annee": annee, "voisins": voisins, "courbes": courbes.courbes, "normale": courbes.normale} | tojson }}</script>
+</section>
+
+{# --- Le lieu : repère, situation, faits, puis la coupe du sol sur toute la largeur --- #}
+{% if portrait %}
+<section class="portrait{% if portrait.sols %} a-sol{% endif %}" aria-labelledby="titre-portrait">
+  <div class="portrait-grille">
+    <div class="portrait-text">
+      <h2 id="titre-portrait">Portrait de l'appellation</h2>
+      <p class="portrait-lede">{{ portrait.repere }}</p>
+      <dl class="portrait-facts">
+        <div><dt>Vins</dt><dd>{{ portrait.couleurs }}</dd></div>
+        <div><dt>Cépages</dt><dd>{{ portrait.cepages }}</dd></div>
+        {% if portrait.superficie_ha %}<div><dt>Surface</dt><dd>{{ portrait.superficie_ha | int | num }} hectares{% if portrait.annee_superficie %} ({{ portrait.annee_superficie }}){% endif %}</dd></div>{% endif %}
+        {% if portrait.reconnaissance %}<div><dt>Reconnue le</dt><dd>{{ portrait.reconnaissance }}</dd></div>{% endif %}
+      </dl>
+      <p class="portrait-source">D'après <a href="{{ portrait.source }}">l'article de Wikipédia</a> (CC BY-SA 4.0), consulté le {{ portrait.consulte_le | fr_date }}.</p>
+    </div>
+    <figure class="locator">
+      <svg viewBox="-6 -6 {{ situation.size + 12 }} {{ situation.size + 12 }}" role="img" aria-label="{{ app.nom }} sur la carte de France">
+        <path class="locator-land" d="{{ situation.path }}"/>
+        <circle class="locator-halo" cx="{{ situation.x }}" cy="{{ situation.y }}" r="9"/>
+        <circle class="locator-dot" cx="{{ situation.x }}" cy="{{ situation.y }}" r="3"/>
+      </svg>
+      <figcaption>{{ app.commune }} ({{ app.departement }})</figcaption>
+    </figure>
+  </div>
+  {% if portrait.sols %}
+  <figure class="terroir">
+    <svg viewBox="0 0 1440 460" preserveAspectRatio="xMidYMin slice" role="img" aria-label="Coupe illustrée des sols">
+      <path class="soil-1" d="M0 112C240 84 420 128 720 112S1200 84 1440 108V460H0Z"/>
+      <path class="soil-2" d="M0 196C260 168 480 214 760 190S1240 176 1440 202V460H0Z"/>
+      <path class="soil-3" d="M0 290C300 268 520 306 800 284S1220 276 1440 298V460H0Z"/>
+      {% for k in range(64) %}
+      {% set r = 4 + (k * 7) % 9 %}
+      <ellipse class="soil-stone" cx="{{ (k * 211 + 37) % 1440 }}" cy="{{ 136 + (k * 53) % 132 }}" rx="{{ (r * 1.5) | round(1) }}" ry="{{ r }}"/>
+      {% endfor %}
+      {% for x, y, e in [(110, 101, 1), (330, 108, 0.94), (550, 116, 1.04), (770, 110, 0.97), (990, 101, 1.02), (1210, 97, 0.95), (1400, 105, 1)] %}
+      <g transform="translate({{ x }} {{ y }}) scale({{ e }})">
+        <path class="soil-root" d="M0 0C-3 44-20 62-28 98S-44 150-60 182M2 8C12 50 30 64 36 100S58 152 66 190M-4 44C-16 54-50 50-66 64M18 60C34 56 66 50 84 60"/>
+        <path class="soil-vine" d="M0 6C-5-14 5-24 0-44M0-42C-20-56-36-48-58-54M0-42C20-56 36-48 58-54"/>
+        <path class="soil-leaf" d="M-46-54c-14-4-16-18-10-28 12 2 20 14 10 28zM-18-52c-10-10-6-24 4-30 10 8 12 22-4 30zM16-52c-12-8-10-24 0-32 12 8 14 22 0 32zM46-54c-8-12-2-24 10-28 8 10 4 24-10 28z"/>
+        <path class="soil-berry" d="M-34-46a5 5 0 1 1 .1 0zM-24-46a5 5 0 1 1 .1 0zM-29-37a5 5 0 1 1 .1 0zM30-46a5 5 0 1 1 .1 0zM40-46a5 5 0 1 1 .1 0zM35-37a5 5 0 1 1 .1 0z"/>
+      </g>
+      {% endfor %}
+    </svg>
+    <figcaption><span class="visually-hidden">Sols : </span>{{ portrait.sols }}</figcaption>
+  </figure>
+  {% endif %}
+</section>
+{% endif %}
+
+{# --- Navigateur : une barre par millésime, hauteur = score --- #}
+<section class="millesimes" aria-labelledby="titre-bandes">
+  <div class="millesimes-tete">
+    <h2 id="titre-bandes">Tous les millésimes depuis {{ bandes[0].annee }}</h2>
+    <p>Une barre par saison : plus elle est haute, meilleur est le score. Choisissez-en une pour ouvrir sa fiche.</p>
+  </div>
+  {% set courant = (bandes | selectattr("annee", "equalto", annee) | first) %}
+  <p class="millesimes-lecture"><strong data-nav-annee>{{ annee }}</strong> <span data-nav-texte>{{ courant.score }} sur 100, chaleur {{ courant.z | ecart }}</span> <a class="button" data-nav-lien href="/appellation/{{ app.id }}?annee={{ annee }}" hidden>Ouvrir la fiche</a></p>
+  {# Une seule zone cliquable : les barres sont trop étroites pour être chacune une cible
+     tactile. Les liens voisins et le sélecteur de millésime restent l'accès au clavier. #}
+  <div class="stripes" role="img" data-app="{{ app.id }}"
+       data-annees="{{ bandes | map(attribute='annee') | join(',') }}"
+       aria-label="Score de chaque saison de {{ bandes[0].annee }} à {{ bandes[-1].annee }}. Le sélecteur de millésime permet de changer d'année.">
+    {% for b in bandes %}
+    {% set v = namespace(nom=verdicts_ordre[-1][1]) %}
+    {% for seuil, nom in verdicts_ordre | reverse %}{% if b.score >= seuil %}{% set v.nom = nom %}{% endif %}{% endfor %}
+    <span class="stripe{% if b.annee == annee %} is-current{% endif %}" data-texte="{{ b.score }} sur 100, chaleur {{ b.z | ecart }}"><i class="v{{ verdict_rank[v.nom] }}" style="height: {{ b.score }}%"></i></span>
+    {% endfor %}
+  </div>
+  <div class="stripes-axis" aria-hidden="true">
+    {% for b in bandes %}<span>{% if b.annee % 10 == 0 %}{{ b.annee }}{% endif %}</span>{% endfor %}
+  </div>
+  <nav class="millesimes-pas" aria-label="Millésimes précédent et suivant">
+    {% if annee - 1 in annees %}<a class="button button-quiet" rel="prev" href="/appellation/{{ app.id }}?annee={{ annee - 1 }}">Millésime {{ annee - 1 }}</a>{% endif %}
+    {% if annee + 1 in annees %}<a class="button button-quiet" rel="next" href="/appellation/{{ app.id }}?annee={{ annee + 1 }}">Millésime {{ annee + 1 }}</a>{% endif %}
+  </nav>
 </section>
 {% endblock %}

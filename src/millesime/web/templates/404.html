@@ -1,11 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Page introuvable : Millésime{% endblock %}
 
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/methode.css?v={{ empreinte }}">
+{% endblock %}
+
 {% block content %}
-<article class="prose not-found">
-  <img class="page-art" src="/static/img/feuille.svg" alt="" width="120" height="100">
-  <h1>Cette page n'existe pas</h1>
-  <p class="lede">{{ message }}</p>
-  <p><a href="/">Revenir au classement {{ latest_year }}</a></p>
-</article>
+<section class="ouverture ouverture--haute not-found" aria-labelledby="titre-404">
+  <div class="vin" data-vin data-niveau="0.06" aria-hidden="true"></div>
+  <div class="not-found-texte">
+    <h1 id="titre-404">Cette page n'existe pas</h1>
+    <p class="lede">{{ message }}</p>
+    <p><a class="button" href="/">Revenir au classement {{ latest_year }}</a></p>
+  </div>
+</section>
 {% endblock %}
