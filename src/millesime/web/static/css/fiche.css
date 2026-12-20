@@ -1,0 +1,263 @@
+/* Fiche d'appellation : une étiquette sur le vin, puis le récit de la saison.
+   Ordre : ouverture, score, saison jour par jour, millésimes voisins, chaleur, lieu, autres millésimes. */
+
+/* --- Ouverture ------------------------------------------------------------------- */
+.fiche-ouverture {
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px);
+  /* Le vin occupe les rangées 2 et 3. Une goutte est à 40 % + 8 % par écart-type (échelle de vin.js) :
+     --libre est la part au-dessus de la plus haute goutte placée sous le texte, --pleine le reste. */
+  grid-template-rows: 132px var(--libre) var(--pleine); gap: 0 clamp(32px, 6vw, 96px); align-items: start;
+}
+.fiche-ouverture > .vin { grid-row: 2 / auto; }
+.fiche-nom { container-type: inline-size; min-width: 0; grid-column: 1; grid-row: 1 / 3; padding-bottom: 44px; }
+.fiche-title {
+  font-family: var(--font-display); font-weight: 500; font-variation-settings: "opsz" 96;
+  font-size: min(var(--fs-geant), calc(100cqw / (var(--mot) * 0.54)));
+  line-height: 0.88; letter-spacing: -0.035em; margin-left: -0.04em; padding-bottom: 0.08em;
+}
+.est-long .fiche-title { font-size: min(8rem, max(calc(100cqw / 7.5), min(5.25rem, calc(100cqw / (var(--mot) * 0.54))))); }
+.verdict { margin-top: clamp(24px, 3vw, 40px); max-width: 34rem; }
+.verdict-texte { font-size: var(--fs-lede); line-height: 1.35; text-wrap: pretty; }
+.verdict-rang { color: var(--ink-2); }
+.verdict-rang sup { line-height: 0; }
+.verdict-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 28px; margin-top: 24px; }
+.year-picker { display: flex; align-items: center; gap: 12px; font-size: var(--fs-ui); }
+.year-picker select { font-weight: 600; }
+
+/* L'étiquette de château : papier, double filet d'or, millésime, gravure, sceau */
+.etiquette {
+  position: relative; grid-column: 2; grid-row: 1 / 4; align-self: center; margin-bottom: 72px; padding: 34px 34px 44px; background: var(--label); color: var(--ink);
+  outline: 1px solid var(--gold); outline-offset: -12px; box-shadow: 0 24px 60px -20px rgb(20 2 10 / 0.6);
+}
+.etiquette::before { content: ""; position: absolute; inset: 16px; border: 1px solid var(--gold); pointer-events: none; opacity: 0.55; }
+.etiquette p { margin: 0; }
+.etiquette-region { font-family: var(--font-display); font-size: 1.375rem; line-height: 1.1; }
+.etiquette-year {
+  font-family: var(--font-display); font-variation-settings: "opsz" 96; font-size: 8.75rem;
+  line-height: 0.95; letter-spacing: -0.05em; color: var(--wine); margin-left: -0.04em;
+}
+.etiquette-gravure { display: block; width: 100%; height: 96px; margin-top: 18px; border-bottom: 1px solid var(--wine); }
+.etiquette-gravure path { fill: none; stroke: var(--wine); stroke-width: 0.5; }
+.etiquette .etiquette-legende { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-2); margin-top: 8px; }
+.etiquette .etiquette-cepages { font-family: var(--font-display); font-size: 1.125rem; line-height: 1.3; margin-top: 22px; padding-right: 96px; text-wrap: balance; }
+.etiquette .etiquette-place { font-size: var(--fs-small); line-height: 1.4; color: var(--ink-2); margin-top: 10px; padding-right: 110px; }
+.etiquette .sceau {
+  position: absolute; right: -38px; bottom: -46px; width: 164px; height: 164px; border-radius: 50%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+  box-shadow: 0 0 0 5px var(--label); font-size: var(--fs-small); line-height: 1.25;
+}
+.sceau .verdict-figure { font-family: var(--font-display); font-variation-settings: "opsz" 72; font-size: 4.25rem; line-height: 0.9; letter-spacing: -0.03em; }
+.sceau .verdict-label { font-size: var(--fs-ui); font-weight: 700; margin-top: 4px; }
+.sceau.s1 { background: var(--score-1); color: var(--ink); }
+.sceau.s2 { background: color-mix(in srgb, var(--score-2) 95%, #000); color: #fff; }
+.sceau.s3 { background: var(--score-3); color: var(--paper); }
+.sceau.s4 { background: var(--score-4); color: var(--paper); }
+
+/* --- Le score en cascade ------------------------------------------------------------ */
+.cascade { width: 100%; border-collapse: collapse; }
+.cascade th, .cascade td { text-align: left; padding: 0; height: 68px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.cascade thead th { height: auto; padding-bottom: 10px; font-size: var(--fs-small); font-weight: 500; color: var(--ink-2); }
+.cascade tbody th { font-weight: 500; line-height: 1.3; width: 29%; padding-right: 16px; }
+.cascade-ecart { display: block; font-size: var(--fs-small); font-weight: 400; color: var(--ink-2); }
+.cascade .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; font-size: 1.25rem; font-weight: 600; width: 10%; }
+.cascade thead .num { font-size: var(--fs-small); font-weight: 500; }
+.cascade .num.cascade-normale, .cascade thead .num + .num { padding-right: clamp(24px, 4vw, 64px); }
+.cascade .cascade-normale { font-weight: 400; color: var(--ink-2); width: 13%; }
+.cascade .unit { font-size: var(--fs-small); font-weight: 400; color: var(--ink-2); margin-left: 5px; }
+.cascade .cascade-piste { position: relative; }
+.cascade-piste > div { position: absolute; inset: 0 84px 0 0; background: linear-gradient(var(--axis), var(--axis)) var(--base) 0 / 1px 100% no-repeat; }
+/* La marche : un trait relie la fin d'une barre au début de la suivante */
+.cascade-piste > div::after { content: ""; position: absolute; left: calc(var(--fin) - 1px); top: 50%; width: 2px; height: calc(100% + 1px); background: var(--ink); }
+.cascade-total .cascade-piste > div::after { content: none; }
+.cascade-barre { position: absolute; z-index: 1; left: var(--a); width: max(2px, calc(var(--b) - var(--a))); top: 50%; height: 36px; margin-top: -18px; }
+.cascade-barre.base { background: var(--axis); }
+.cascade-barre.pos { background: var(--score-3); }
+.cascade-barre.neg { background: var(--ink-2); }
+.cascade-barre.nul { background: var(--ink); }
+.cascade-pts { position: absolute; z-index: 1; left: calc(var(--b) + 12px); top: 50%; transform: translateY(-50%); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--paper); line-height: 1; }
+.cascade-total th, .cascade-total td { height: 124px; }
+.cascade-total th { font-family: var(--font-display); font-size: 1.75rem; }
+.cascade-total .cascade-ecart { font-family: var(--font-text); font-size: var(--fs-ui); margin-top: 4px; }
+.cascade-total .cascade-barre { height: 72px; margin-top: -36px; }
+.cascade-total .cascade-pts { font-family: var(--font-display); font-variation-settings: "opsz" 72; font-size: 4.5rem; font-weight: 500; letter-spacing: -0.03em; }
+.cascade-hors td:last-child { color: var(--ink-2); font-size: var(--fs-ui); }
+.cascade-hors th, .cascade-hors td { border-bottom: 0; }
+
+/* --- La saison : frise et jours ------------------------------------------------------- */
+main > .saison { background: var(--surface); overflow: hidden; }
+.saison { --pluie-c: #3f7fc4; }
+.saison-tete { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }
+.saison-tete p { color: var(--ink-2); margin: 0; }
+.cal { position: relative; margin-top: 24px; }
+.cal:focus-visible { outline-offset: 12px; }
+.frise { list-style: none; margin: 0 -10px; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-template-rows: auto auto auto; }
+.mois { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.mois-stade { position: relative; }
+.mois-stade img { display: block; width: 100%; height: auto; position: relative; }
+/* La grappe blanche est plus haute que large : elle pend au sarment, dans le même carré */
+.mois-stade .stade-blanc { aspect-ratio: 1; object-fit: contain; }
+.mois-stade svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.mois-stade path { fill: none; stroke: #7a5234; stroke-width: 5; stroke-linecap: round; }
+.mois-meteo { padding: 0 10px 26px; font-size: var(--fs-ui); line-height: 1.45; color: var(--ink-2); }
+.mois-meteo h3 { font-family: var(--font-display); font-size: 1.5rem; color: var(--ink); }
+.mois-meteo p { margin: 0; }
+.mois-meteo .mois-temp { font-size: 2.5rem; line-height: 1.15; font-weight: 600; letter-spacing: -0.02em; color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 12px; }
+.mois-temp span { font-size: 1.125rem; font-weight: 400; letter-spacing: 0; }
+.mois-meteo .mois-alerte { color: var(--wine); font-weight: 600; }
+.cal-days { padding: 0 10px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 0 2px; align-content: start; }
+.cal-day { display: block; height: 54px; cursor: default; }
+.cal-day b, .cal-cle b { display: flex; align-items: center; justify-content: center; height: 34px; font-size: 0.8125rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--ink); }
+.saison .d3, .saison .d4, .saison .dm3, .saison .dm4 { color: var(--paper); }
+.saison .is-hot { box-shadow: inset 0 5px 0 #f2b632; padding-top: 4px; }
+.saison .is-frost { box-shadow: inset 0 0 0 3px var(--pluie-c); background: var(--surface); color: var(--ink); }
+.cal-rain { display: block; width: 40%; margin: 2px auto 0; height: calc(3px + 12px * var(--pluie)); background: var(--pluie-c); }
+.cal-day.est-lu b { outline: 3px solid var(--ink); outline-offset: 1px; position: relative; z-index: 1; }
+.cal-bulle {
+  position: absolute; z-index: 5; transform: translateX(-50%); width: max-content; max-width: 280px; margin: 0; padding: 12px 16px;
+  background: var(--ink); color: var(--paper); border-radius: var(--r-s); font-size: var(--fs-ui); line-height: 1.4; pointer-events: none;
+}
+.cal-bulle span { display: block; }
+.cal-bulle span::first-letter { text-transform: uppercase; }
+.cal-bulle strong { display: block; font-family: var(--font-display); font-size: 1.375rem; font-weight: 500; line-height: 1.2; margin-bottom: 4px; }
+.cal-lecture { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px 64px; margin-top: 36px; padding-top: 28px; border-top: 1px solid var(--rule); }
+.cal-lecture h3 { font-family: var(--font-display); font-size: 1.75rem; margin-bottom: 10px; }
+.cal-lecture p { color: var(--ink-2); font-size: var(--fs-ui); margin: 0; max-width: 52ch; }
+.cal-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; align-content: start; font-size: var(--fs-ui); color: var(--ink-2); }
+.cal-legend > li { display: flex; align-items: center; gap: 12px; min-height: 34px; }
+.cal-legend .scale { flex-wrap: wrap; margin: 0; font-size: inherit; }
+.cal-legend .scale-steps li { width: 34px; height: 20px; border-radius: 0; }
+.cal-cle { flex: none; width: 34px; }
+.cal-cle-pluie { flex: none; display: flex; gap: 4px; width: 34px; height: 20px; }
+.cal-cle-pluie i { width: 9px; background: var(--pluie-c); }
+.cal-table { margin-top: 20px; font-size: var(--fs-ui); }
+.cal-table summary { cursor: pointer; color: var(--wine); min-height: 44px; display: inline-flex; align-items: center; text-decoration: underline; text-underline-offset: 0.18em; }
+.cal-table-defile { overflow-x: auto; }
+
+/* --- Millésimes voisins : trois grandes bouteilles dans la cave ----------------------------- */
+main > .voisins { padding-bottom: clamp(48px, 6vw, 88px); }
+.voisins { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr); gap: 48px; align-items: start; }
+.voisins h2 { font-size: clamp(2.75rem, 5vw, 4.75rem); line-height: 0.95; }
+.voisins-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(8px, 2vw, 32px); }
+.voisin { display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--sur-vin); text-decoration: none; }
+.bouteille { display: block; width: auto; height: clamp(340px, 46vw, 640px); max-width: 100%; margin-bottom: 22px; }
+.verre { fill: var(--vin); } .capsule { fill: #c9a14b; }
+.reflet { fill: var(--vin-clair); }
+.bouteille-etiquette { fill: #fffdf8; }
+.bouteille-filet { fill: none; stroke: #9c7a2e; stroke-width: 1; }
+.bouteille-annee, .bouteille-score { font-family: var(--font-display); text-anchor: middle; }
+.bouteille-annee { font-size: 46px; letter-spacing: -0.04em; fill: #6d1238; }
+.bouteille-score { font-size: 34px; fill: #2a1622; }
+.bouteille-sur { font-size: 13px; fill: #6e5f68; text-anchor: middle; }
+.voisin:hover .bouteille-etiquette, .voisin:focus-visible .bouteille-etiquette { fill: var(--vin-ecume); }
+.voisin:hover .voisin-score { text-decoration: underline; text-underline-offset: 0.2em; }
+.voisin-score { font-family: var(--font-display); font-size: clamp(1.125rem, 2vw, 1.75rem); line-height: 1.2; }
+.voisin-sim { font-size: var(--fs-ui); color: var(--sur-vin-2); margin-top: 4px; }
+
+/* --- Courbe de chaleur ------------------------------------------------------------------ */
+.chart { width: 100%; }
+.chart-curve { height: clamp(380px, 46vw, 620px); }
+
+/* --- Le lieu ---------------------------------------------------------------------------- */
+main > .portrait { background: var(--surface); }
+main > .portrait.a-sol { padding-bottom: 0; }
+.portrait-grille { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 48px clamp(40px, 7vw, 112px); align-items: center; }
+.portrait-lede { font-family: var(--font-display); font-size: clamp(1.5rem, 2.6vw, 2.25rem); line-height: 1.22; margin-top: 28px; text-wrap: pretty; }
+.portrait-facts { margin: 36px 0 20px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 40px; }
+.portrait-facts dt { font-size: var(--fs-ui); color: var(--ink-2); }
+.portrait-facts dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; }
+.portrait-source { font-size: var(--fs-small); color: var(--ink-2); }
+.portrait-source a { color: inherit; }
+.locator { margin: 0; }
+.locator svg { display: block; width: 100%; height: auto; }
+.locator-land { fill: var(--wine-wash); stroke: var(--surface); stroke-width: 1; stroke-linejoin: round; }
+.locator-halo { fill: var(--wine); opacity: 0.2; }
+.locator-dot { fill: var(--wine); }
+.locator figcaption { font-family: var(--font-display); font-size: 1.25rem; text-align: center; margin-top: 8px; }
+.terroir { position: relative; margin: clamp(48px, 7vw, 96px) calc(50% - 50vw) 0; }
+.terroir svg { display: block; width: 100%; height: clamp(360px, 32vw, 520px); }
+.terroir figcaption {
+  position: absolute; left: max(var(--gutter), calc(50% - 620px)); right: var(--gutter); bottom: clamp(24px, 3vw, 44px); max-width: 30ch;
+  font-family: var(--font-display); font-size: clamp(1.5rem, 2.8vw, 2.5rem); line-height: 1.12; color: #fff6ec; text-wrap: balance;
+}
+.soil-1 { fill: #c9a27a; } .soil-2 { fill: #a3724f; } .soil-3 { fill: #5f3d30; }
+.soil-stone { fill: #eadfce; opacity: 0.5; }
+.soil-root { fill: none; stroke: #f3e6d6; stroke-width: 2; stroke-linecap: round; opacity: 0.8; }
+.soil-vine { fill: none; stroke: #7a5234; stroke-width: 6; stroke-linecap: round; }
+.soil-leaf { fill: #66823f; }
+.soil-berry { fill: #7a1f45; }
+
+/* --- Navigateur de millésimes ------------------------------------------------------------- */
+.millesimes-tete { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }
+.millesimes-tete p { color: var(--ink-2); margin: 0; }
+.millesimes-lecture { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; min-height: 64px; margin: 40px 0 12px; }
+.millesimes-lecture strong { font-family: var(--font-display); font-variation-settings: "opsz" 72; font-size: 3.5rem; font-weight: 500; line-height: 1; letter-spacing: -0.03em; min-width: 2.2em; color: var(--wine); }
+.stripes {
+  display: flex; height: clamp(180px, 22vw, 300px); cursor: pointer; border-bottom: 2px solid var(--ink);
+  background: linear-gradient(var(--axis), var(--axis)) 0 50% / 100% 1px no-repeat; touch-action: pan-y;
+}
+.stripe { flex: 1 1 0; min-width: 0; display: flex; align-items: flex-end; padding-inline: clamp(0.5px, 0.12vw, 2px); }
+.stripe i { display: block; width: 100%; min-height: 4px; }
+.stripe.is-current { background: color-mix(in srgb, var(--wine) 22%, transparent); }
+.stripe.est-lu { background: color-mix(in srgb, var(--ink) 18%, transparent); }
+.stripe.est-lu i, .stripe.is-current i { background: var(--ink); }
+.stripes-axis { display: flex; font-size: var(--fs-small); color: var(--ink-2); margin-top: 8px; height: 1.5em; font-variant-numeric: tabular-nums; }
+.stripes-axis span { flex: 1 1 0; min-width: 0; white-space: nowrap; overflow: visible; }
+.millesimes-pas { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; margin-top: 28px; }
+.millesimes-pas [rel="next"] { margin-left: auto; }
+
+/* --- Écrans moyens --------------------------------------------------------------------------- */
+@media (max-width: 1080px) {
+  .frise { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: none; row-gap: 0; }
+  .mois { padding-bottom: 40px; }
+  .voisins { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 900px) {
+  .fiche-ouverture { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; row-gap: 0; }
+  .fiche-ouverture > .vin, .etiquette { grid-row: 2 / auto; }
+  .fiche-nom { grid-row: 1; padding-bottom: 56px; }
+  .etiquette { grid-column: 1; margin-bottom: 96px; width: min(100% - 40px, 400px); justify-self: end; margin-right: 40px; }
+  .etiquette .sceau { right: -24px; }
+  .saison-tete, .cal-lecture, .portrait-grille, .millesimes-tete { grid-template-columns: minmax(0, 1fr); }
+  .locator { max-width: 420px; justify-self: center; width: 100%; }
+}
+
+/* --- Téléphone ------------------------------------------------------------------------------- */
+@media (max-width: 640px) {
+  .etiquette { padding: 30px 28px 40px; }
+  .etiquette-year { font-size: 6.5rem; }
+  .etiquette .sceau { width: 144px; height: 144px; }
+  .sceau .verdict-figure { font-size: 3.5rem; }
+
+  .cascade, .cascade tbody { display: block; }
+  .cascade thead { display: none; }
+  .cascade tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding-block: 14px; border-bottom: 1px solid var(--rule); }
+  .cascade th, .cascade td, .cascade-total th, .cascade-total td { height: auto; border: 0; width: auto; }
+  .cascade tbody th { grid-row: span 2; width: auto; padding: 0; }
+  .cascade .num.cascade-normale { grid-column: 2; width: auto; padding: 0; font-size: var(--fs-small); }
+  .cascade-normale span::before { content: "normale "; }
+  .cascade td:empty { display: none; }
+  .cascade .cascade-piste { grid-column: 1 / -1; height: 40px; margin-top: 8px; }
+  .cascade-piste > div { right: 64px; }
+  .cascade-piste > div::after { content: none; }
+  .cascade-barre { height: 24px; margin-top: -12px; }
+  .cascade .cascade-total .cascade-piste { height: 72px; }
+  .cascade-total .cascade-barre { height: 48px; margin-top: -24px; }
+  .cascade-total .cascade-pts { font-size: 3.25rem; }
+  .cascade-hors td:last-child { grid-column: 1 / -1; }
+
+  .frise { grid-template-columns: minmax(0, 1fr); margin: 0; }
+  .mois { grid-template-columns: 130px minmax(0, 1fr); grid-template-rows: none; grid-row: auto; gap: 0 12px; align-items: center; padding-bottom: 28px; }
+  .mois-stade svg { display: none; }
+  .mois-meteo { padding: 0 0 14px; }
+  .mois-meteo h3, .mois-meteo .mois-nom { display: inline; }
+  .mois-meteo .mois-nom { margin-left: 8px; }
+  .mois-meteo .mois-temp { margin-top: 2px; font-size: 2.125rem; }
+  .cal-days { grid-column: 1 / -1; padding: 0; grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  .cal-day { height: 52px; }
+  .voisins-list { gap: 4px; }
+  .bouteille { height: auto; width: 100%; }
+  .voisin-sim { font-size: var(--fs-small); }
+  .portrait-facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .terroir figcaption { max-width: none; }
+  .millesimes-lecture { min-height: 116px; align-content: flex-start; }
+}

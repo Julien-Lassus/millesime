@@ -10,6 +10,17 @@
   const root = document.getElementById("carte-vignoble");
   if (!root) return;
 
+  // Sans WebGL, MapLibre échoue : on le dit simplement, le classement donne les mêmes informations
+  const webgl = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+  if (!webgl) {
+    root.querySelectorAll(".map-cadre").forEach((el) => { el.hidden = true; });
+    const note = document.createElement("div");
+    note.className = "section-head";
+    note.innerHTML = "<p>La carte en relief demande WebGL, que ce navigateur n'offre pas. Le classement plus haut donne les mêmes informations.</p>";
+    root.append(note);
+    return;
+  }
+
   // --- Constantes ------------------------------------------------------------------------
   const DEM_TILES = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
   const FRANCE = [[-4.9, 42.2], [8.4, 51.15]];
@@ -130,7 +141,9 @@
   function overviewCamera() {
     const w = ui.canvas.clientWidth;
     const zoom = Math.max(4.3, Math.min(5.75, 5.75 + Math.log2(w / 1440)));
-    return { center: [2.45, 45.5], zoom: zoom - 0.14, pitch: 52, bearing: -12 };
+    // Les commandes flottent sur le bas de la carte : l'Hexagone se centre au-dessus d'elles
+    const bas = ui.canvas.clientWidth > 820 ? 96 : 0;
+    return { center: [2.45, 45.9], zoom: zoom - 0.14, pitch: 52, bearing: -12, padding: { top: 0, right: 0, bottom: bas, left: 0 } };
   }
 
   const map = new maplibregl.Map({
@@ -144,6 +157,13 @@
     attributionControl: false,
     cooperativeGestures: false,
     dragRotate: true,
+    locale: {
+      "Map.Title": "Carte des appellations",
+      "NavigationControl.ZoomIn": "Agrandir",
+      "NavigationControl.ZoomOut": "Réduire",
+      "NavigationControl.ResetBearing": "Tourner la carte, ou cliquer pour remettre le nord en haut",
+      "AttributionControl.ToggleAttribution": "Afficher les sources de la carte",
+    },
   });
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), "top-right");
   // Les attributions OpenFreeMap / OpenStreetMap viennent du TileJSON, celle du relief de sa source
@@ -183,7 +203,7 @@
     const petals = MOIS.map(() => make("path", { class: "rose-petal" }, body));
     const normal = make("circle", { class: "rose-normal" }, body);
     const score = make("circle", { class: "rose-score" }, body);
-    const value = make("text", { class: "rose-value" }, body);
+    const value = make("text", { class: "rose-value", "aria-hidden": "true" }, body);
     const label = make("text", { class: "rose-label" }, names); // au-dessus de toutes les rosaces
     label.addEventListener("click", () => select(i)); // le nom est cliquable aussi
     label.textContent = r.nom;

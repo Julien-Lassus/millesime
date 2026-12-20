@@ -2,17 +2,37 @@
 {% block title %}Méthode : comment Millésime juge une saison{% endblock %}
 {% block body_class %}page-methode{% endblock %}
 
-{% block content %}
-<article class="prose">
-  <img class="page-art" src="/static/img/grappe-noire.svg" alt="" width="110" height="143">
-  <h1>Comment Millésime juge une saison</h1>
-  <p class="lede">
-    Les acheteurs de vin s'engagent sur un millésime au printemps qui suit les vendanges,
-    avant les notes des critiques. Millésime leur donne un premier avis, fondé sur la météo
-    de la saison et comparé à l'histoire de chaque appellation depuis 1950.
-  </p>
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/methode.css?v={{ empreinte }}">
+{% endblock %}
 
-  <h2>Les données</h2>
+{% block content %}
+<section class="ouverture methode-ouverture" aria-labelledby="titre-methode">
+  <div class="vin" data-vin data-annees='{{ vin.annees | tojson }}' data-serie='{{ vin.serie | tojson }}' aria-hidden="true"></div>
+  <div class="methode-intro">
+    <h1 id="titre-methode">Comment Millésime juge une saison</h1>
+    <p class="lede">
+      Les acheteurs de vin s'engagent sur un millésime au printemps qui suit les vendanges,
+      avant les notes des critiques. Millésime leur donne un premier avis, fondé sur la météo
+      de la saison et comparé à l'histoire de chaque appellation depuis 1950.
+    </p>
+  </div>
+</section>
+
+<div class="lecture">
+<nav class="sommaire" aria-label="Sur cette page">
+  <ol>
+    <li><a href="#donnees">Les données</a></li>
+    <li><a href="#indicateurs">Les indicateurs</a></li>
+    <li><a href="#score">Le score sur 100</a></li>
+    <li><a href="#validation">Le score face aux millésimes connus</a></li>
+    <li><a href="#voisins">Les millésimes voisins</a></li>
+    <li><a href="#limites">Les limites</a></li>
+    <li><a href="#libre">Les données en libre accès</a></li>
+  </ol>
+</nav>
+<article class="prose">
+  <h2 id="donnees">Les données</h2>
   <p>
     Pour chacune des 21 appellations, l'application récupère la météo quotidienne du
     1er avril au 30 septembre auprès de l'API historique d'<a href="https://open-meteo.com/">Open-Meteo</a>.
@@ -26,7 +46,7 @@
     avec l'API <a href="https://geo.api.gouv.fr/">geo.api.gouv.fr</a>.
   </p>
 
-  <h2>Les indicateurs</h2>
+  <h2 id="indicateurs">Les indicateurs</h2>
   <dl class="defs">
     <dt>{{ indicateurs.huglin[0] }}</dt>
     <dd>
@@ -46,7 +66,7 @@
     <dd>Température minimale moyenne de septembre (Tonietto et Carbonneau, 2004). Des nuits fraîches préservent les arômes et l'acidité.</dd>
   </dl>
 
-  <h2>Le score sur 100</h2>
+  <h2 id="score">Le score sur 100</h2>
   <p>
     Chaque indicateur est d'abord exprimé en écart à la normale 1991-2020 de l'appellation,
     mesuré en écarts-types. Une saison chaude à Chablis et une saison chaude à Bandol se
@@ -66,6 +86,20 @@
     La formule est volontairement simple et réglée à la main. Avec quelques dizaines de saisons
     par appellation, entraîner un modèle reviendrait à apprendre le bruit.
   </p>
+  <div class="bareme" role="img" aria-label="Échelle de 0 à 100 : {% for seuil, label in verdicts|reverse %}{{ label }} à partir de {{ seuil }}{% if not loop.last %}, {% endif %}{% endfor %}">
+    <ol class="bareme-bande">
+      {% for seuil, label in verdicts|reverse %}
+      {% set haut = 100 if loop.last else (verdicts|reverse|list)[loop.index][0] %}
+      <li class="v{{ verdict_rank[label] }}" style="flex-grow: {{ haut - seuil }}"><span>{{ label }}</span></li>
+      {% endfor %}
+    </ol>
+    <ol class="bareme-graduation" aria-hidden="true">
+      {% for seuil, label in verdicts|reverse %}
+      {% set haut = 100 if loop.last else (verdicts|reverse|list)[loop.index][0] %}
+      <li style="flex-grow: {{ haut - seuil }}"><b>{{ seuil }}</b>{% if loop.last %}<b class="fin">100</b>{% endif %}</li>
+      {% endfor %}
+    </ol>
+  </div>
   <table class="data-table compact">
     <thead><tr><th scope="col">Score</th><th scope="col">Verdict</th></tr></thead>
     <tbody>
@@ -75,7 +109,7 @@
     </tbody>
   </table>
 
-  <h2>Le score face aux millésimes connus</h2>
+  <h2 id="validation">Le score face aux millésimes connus</h2>
   <p>
     Pour vérifier que le score a du sens, on le compare aux notes sur 10 du
     <a href="https://www.bbr.com/vintage-chart">tableau des millésimes de Berry Bros. &amp; Rudd</a>
@@ -84,7 +118,7 @@
     seulement de la météo : une concordance partielle est le résultat attendu.
   </p>
   {% if validation %}
-  <table class="data-table">
+  <div class="table-scroll"><table class="data-table validation">
     <thead>
       <tr>
         <th scope="col">Région</th>
@@ -107,7 +141,7 @@
       </tr>
       {% endfor %}
     </tbody>
-  </table>
+  </table></div>
   <p class="muted">
     « Paires bien ordonnées » : parmi tous les couples formés d'un millésime noté 9 ou 10 et
     d'un millésime noté 6 ou moins, la part où le score place bien le premier devant ; 50 %
@@ -117,7 +151,7 @@
   <p class="muted">La validation s'affichera quand l'historique 1991-2024 sera chargé.</p>
   {% endif %}
 
-  <h2>Les millésimes voisins</h2>
+  <h2 id="voisins">Les millésimes voisins</h2>
   <p>
     Pour une saison donnée, l'application cherche les trois saisons complètes de la même
     appellation dont les indicateurs, exprimés en écarts à la normale, sont les plus proches
@@ -125,17 +159,18 @@
     de repère concret.
   </p>
 
-  <h2>Les limites</h2>
+  <h2 id="limites">Les limites</h2>
   <ul>
     <li>Une maille de 11 à 25 km lisse les phénomènes locaux : un gel de fond de vallée ou un orage de grêle peuvent passer inaperçus.</li>
     <li>La météo ne fait pas tout : le travail à la vigne et au chai compte autant. Le score juge le potentiel d'une saison, pas un vin.</li>
     <li>Une commune représente toute une appellation, alors que les terroirs varient d'un coteau à l'autre.</li>
   </ul>
 
-  <h2>Les données en libre accès</h2>
+  <h2 id="libre">Les données en libre accès</h2>
   <p>
     Toutes les valeurs sont disponibles via l'<a href="/docs">API documentée</a> et en
     <a href="/api/indicateurs.csv">fichier CSV</a>.
   </p>
 </article>
+</div>
 {% endblock %}
