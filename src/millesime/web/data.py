@@ -19,7 +19,7 @@ import pandas as pd
 
 from millesime.analytics.analogues import find_analogues
 from millesime.analytics.backtest import compared_appellations, evaluate
-from millesime.analytics.score import COMPOSANTES, PARAMS, VERDICTS
+from millesime.analytics.score import COMPOSANTES, VERDICTS
 from millesime.etl import pipeline
 from millesime.etl.extract import load_appellations
 from millesime.etl.transform import INDICATEURS, cumulative_heat
@@ -413,7 +413,3 @@ class DataStore:
                 }
             )
         return _clean(months)
-
-    def method(self) -> dict:
-        """Paramètres de la méthode, affichés sur la page « Méthode »."""
-        return {"indicateurs": INDICATEURS, "parametres_score": PARAMS, "verdicts": VERDICTS}

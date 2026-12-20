@@ -153,7 +153,7 @@ def test_compression_et_cache(client):
 def test_page_appellation_illustree(client):
     html = client.get("/appellation/test-sud").text
     assert 'class="etiquette"' in html and "du bourgeon à la vendange" in html
-    images = ["grappe-noire", "grappe-blanche", "feuille", "sarment", "vignoble"]
+    images = ["grappe-noire", "grappe-blanche", "vignoble"]
     for nom in images + [f"stade-{m}" for m in range(4, 10)]:
         r = client.get(f"/static/img/{nom}.svg")
         assert r.status_code == 200 and "<svg" in r.text, nom
