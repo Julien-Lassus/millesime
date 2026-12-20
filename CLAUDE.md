@@ -54,7 +54,8 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - `data_getter.sh` : appels curl vers Open-Meteo, `--latest` ou `--backfill A B` ;
   - `geocode_appellations.sh` ;
   - `install_local.sh` et `run_local.sh` : mode sans Docker ;
-  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic.
+  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic, ou Chrome à défaut
+    (sur ce Mac, le tectonic de Homebrew est cassé : c'est Chrome qui sert).
 - `docker/entrypoint.sh` : calcule les indicateurs depuis la copie de secours, lance le serveur
   tout de suite et met à jour la dernière saison depuis l'API **en arrière-plan**. L'app
   recharge ses données quand `statut.json` change.
@@ -132,12 +133,12 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 
 ### Reste à faire, dans l'ordre
 
-1. Relire le rapport `docs/rapport/rapport.md` : design actuel, tableau « normale, 2003, 2026 »
-   avec l'historique complet, et **nom de la collègue** (demandé, pas encore donné).
-2. Générer le PDF avec `bash scripts/build_report.sh`, puis le lier dans le README.
-3. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
-4. PR finale de `develop` vers `main`, puis tag `v1.0.0`.
-5. Envoi au prof : lien GitHub, README et PDF.
+1. Relecture du rapport PDF par Julien et Hajar Sriri (collègue, nom ajouté au rapport et au README).
+   Les chiffres ont été recalculés le 20/12. Après une correction de `rapport.md` :
+   `bash scripts/build_report.sh`.
+2. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
+3. Tag `v1.0.0` sur `main` après la relecture.
+4. Envoi au prof : lien GitHub, README et PDF.
 
 ### Points à trancher
 
