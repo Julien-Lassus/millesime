@@ -54,7 +54,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - `data_getter.sh` : appels curl vers Open-Meteo, `--latest` ou `--backfill A B` ;
   - `geocode_appellations.sh` ;
   - `install_local.sh` et `run_local.sh` : mode sans Docker ;
-  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic (**sur `feature/docs`**).
+  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic.
 - `docker/entrypoint.sh` : calcule les indicateurs depuis la copie de secours, lance le serveur
   tout de suite et met à jour la dernière saison depuis l'API **en arrière-plan**. L'app
   recharge ses données quand `statut.json` change.
@@ -93,7 +93,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   essayés puis retirés (« ça manque de clarté »). Les graphiques restent plats.
 - Couleurs de chaleur : vert (plus frais) → pourpre (plus chaud), 5 niveaux francs (tokens `--d-*`
   de `millesime.css`), communs à la tapisserie, au calendrier et aux rosaces.
-- Refonte du 19/12 (**à valider par Julien**) : la surface du vin est la tendance de la chaleur depuis
+- Refonte du 19/12 : la surface du vin est la tendance de la chaleur depuis
   1950, chaque goutte est une saison. Pas de pastilles 01/02/03, de mot coloré dans les titres ni de
   cartes arrondies empilées.
 - Carte : le fond en relief plaît. Les colonnes 3D rouges ont été remplacées par les rosaces.
@@ -124,24 +124,20 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **Site** : accueil (carte, tapisserie, classement), page d'appellation illustrée (étiquette,
   cycle de la vigne, portrait, millésimes voisins en bouteilles, calendrier), `/cave`,
   `/methode`, API sous `/docs`.
-- **Branche `feature/docs`** (non fusionnée) : README, `scripts/build_report.sh` et brouillon de
-  `docs/rapport/rapport.md`. Son worktree est dans
-  `/private/tmp/claude-501/s/235414255433/scratchpad/millesime-carte` ; s'il a disparu :
-  `git worktree prune`, puis `git checkout feature/docs`.
+### Fait au 20/12/2026
+
+- Refonte visuelle publiée à la demande de Julien (PR #26), README et captures `docs/img/` fusionnés.
+- `git clone` puis `./deploy.sh` testés sans Docker sur ce Mac, avec Python 3.13 et 3.14. Docker
+  Desktop n'y est plus installé : le mode Docker est vérifié par la CI seulement.
 
 ### Reste à faire, dans l'ordre
 
-1. Faire valider la refonte visuelle du 19/12 par Julien (branche `feature/design-moderne`, pas encore
-   commitée), puis ouvrir la PR vers `develop`.
-2. Prendre les captures `docs/img/accueil.png`, `carte.png`, `fiche.png` et `cave.png`. Lancer
-   `uv run python -m millesime.etl` avant, pour éviter le bandeau « copie de secours ».
-3. Relire le README et le rapport : ils doivent décrire le design actuel ; revérifier le tableau
-   « normale, 2003, 2026 » avec l'historique complet ; **ajouter le nom de la collègue**
-   (demandé, pas encore donné). Puis `bash scripts/build_report.sh`.
-4. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
-5. Fusionner `feature/docs`, puis faire la release : PR de `develop` vers `main` et tag `v1.0.0`.
-6. Test final : `git clone` dans un dossier vierge, puis `./deploy.sh`, avec et sans Docker.
-7. Envoi au prof : lien GitHub, README et PDF.
+1. Relire le rapport `docs/rapport/rapport.md` : design actuel, tableau « normale, 2003, 2026 »
+   avec l'historique complet, et **nom de la collègue** (demandé, pas encore donné).
+2. Générer le PDF avec `bash scripts/build_report.sh`, puis le lier dans le README.
+3. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
+4. PR finale de `develop` vers `main`, puis tag `v1.0.0`.
+5. Envoi au prof : lien GitHub, README et PDF.
 
 ### Points à trancher
 
