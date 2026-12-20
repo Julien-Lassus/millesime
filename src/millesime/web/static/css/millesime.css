@@ -57,8 +57,6 @@
   --d-m4: #47722a; --d-m3: #47722a; --d-m2: #a9c474; --d-m1: #a9c474;
   --d-0: #ece8da;
   --d-1: #d58aaa; --d-2: #d58aaa; --d-3: #7a1442; --d-4: #7a1442;
-  --wood: #8a6142;
-  --d-na: transparent;
 
   /* Fond de la carte 3D */
   --map-water: #dde5ee;
@@ -75,8 +73,6 @@
   --fs-body: 1.0625rem;   /* 17 */
   --fs-lede: 1.375rem;    /* 22 */
   --fs-h2: 1.75rem;       /* 28 */
-  --fs-h1: 2.75rem;       /* 44 */
-  --fs-year: clamp(6rem, 19vw, 15rem);
 
   --bord: max(var(--gutter), calc((100% - 1240px) / 2));
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
@@ -110,7 +106,6 @@
     --d-m4: #a8d05c; --d-m3: #a8d05c; --d-m2: #57702f; --d-m1: #57702f;
     --d-0: #3b3438;
     --d-1: #8d4064; --d-2: #8d4064; --d-3: #ee8dba; --d-4: #ee8dba;
-    --wood: #a67c5a;
     --map-water: #1c2631;
     --map-water-line: #34506b;
     --map-shadow: #000000;
@@ -228,13 +223,6 @@ h3 { font-size: 1.25rem; }
 .data-table .unit { color: var(--ink-2); margin-left: 4px; font-size: var(--fs-small); }
 .data-table.compact { max-width: 26rem; margin-top: 16px; }
 
-/* Barre d'écart centrée sur la normale */
-.zbar { display: inline-block; vertical-align: middle; position: relative; width: 120px; height: 8px; margin-right: 12px; background: linear-gradient(var(--axis), var(--axis)) center / 1px 100% no-repeat; }
-.zbar-fill { position: absolute; top: 0; height: 100%; background: var(--ink-2); }
-.zbar-fill.pos { left: 50%; border-radius: 0 3px 3px 0; }
-.zbar-fill.neg { right: 50%; border-radius: 3px 0 0 3px; }
-.zbar-text { color: var(--ink-2); font-size: var(--fs-small); }
-
 /* --- Boutons et champs ---------------------------------------------------------------- */
 .button {
   display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px;
@@ -268,7 +256,6 @@ input[type="range"] { accent-color: var(--wine); }
   .masthead nav { flex-wrap: wrap; margin-inline: -10px; }
   .masthead nav a { padding: 8px 10px; font-size: var(--fs-small); }
   .ouverture--haute { margin-top: -112px; padding-top: 136px; }
-  .zbar { display: none; }
   .data-table { font-size: var(--fs-small); }
   .data-table .num { padding-right: 10px; }
 }
