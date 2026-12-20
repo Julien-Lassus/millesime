@@ -1,7 +1,9 @@
 ---
 title: "Millésime : juger un millésime avant les critiques"
 subtitle: "Ingénierie du code et initiation au DevOps, Master 2 MoSEF, Université Paris 1"
-author: "Julien Lassus"
+author:
+  - "Julien Lassus"
+  - "Hajar Sriri"
 date: "Décembre 2026"
 ---
 
@@ -74,7 +76,8 @@ un incrément à la fois.
 ![La page d'accueil : le millésime de l'année en une phrase](../img/accueil.png){width=100%}
 
 La page d'accueil répond d'abord en une phrase : ce que la saison a d'exceptionnel et à quelle
-année elle ressemble. Une carte en relief place ensuite une rosace par appellation, dont les six
+année elle ressemble. La surface du vin y suit la tendance de la chaleur depuis 1950, et chaque
+goutte est une saison. Vient ensuite le classement, que l'on peut filtrer par région et trier. Une carte en relief place une rosace par appellation, dont les six
 pétales disent, mois par mois, l'écart de température à la normale. Elle permet de rejouer les
 saisons passées.
 
@@ -149,7 +152,7 @@ millésime noté 6 ou moins ; le hasard donne 50 %.
 **Le score porte une information à Bordeaux, pas en Bourgogne.** À Bordeaux, il classe les grands
 millésimes devant les faibles près de quatre fois sur cinq, avec une corrélation moyenne. En
 Bourgogne, il ne fait pas mieux que le hasard. Deux explications possibles, non vérifiées : la
-Bourgogne n'est représentée que par Gevrey-Chambertin, et une maille météo de 11 à 25 km ne voit
+Bourgogne n'est représentée ici que par Gevrey-Chambertin (les notes portent sur les rouges), et une maille météo de 11 à 25 km ne voit
 pas les différences entre parcelles.
 
 Pendant le projet, nous avons ajouté le bonus de déficit hydrique modéré (Spearman à Bordeaux de
@@ -208,7 +211,7 @@ request, GitHub Actions vérifie :
 - le déploiement sans Docker sous **Ubuntu, macOS et Windows**.
 
 L'audit Lighthouse de Chrome donne 100 sur 100 en accessibilité, bonnes pratiques et
-référencement sur l'accueil, la fiche et la page Méthode.
+référencement sur l'accueil, la fiche, « Ma cave » et la page Méthode.
 
 # Résultat : 2026, un nouveau 2003 ?
 
