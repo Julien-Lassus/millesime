@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+{% block title %}Millésime {{ annee }} : le classement des appellations{% endblock %}
+{% block body_class %}page-accueil{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/vendor/maplibre-gl-5.24.1.css">
+  <link rel="stylesheet" href="/static/css/accueil.css?v={{ empreinte }}">
+  <noscript><style>#carte-vignoble, .tapestry-legende, .chart-tapestry { display: none; }</style></noscript>
+{% endblock %}
+
+{% block content %}
+<section class="ouverture ouverture--haute" aria-labelledby="hero-annee">
+  <div class="vin" data-vin data-annees='{{ vin.annees | tojson }}' data-serie='{{ vin.serie | tojson }}'
+       data-annee="{{ annee }}" data-mot="{{ annee }}" aria-hidden="true"></div>
+  <div class="hero-text">
+    <h1 id="hero-annee" class="hero-titre">{{ phrases[0] }}</h1>
+    {% for phrase in phrases[1:] %}<p class="hero-suite">{{ phrase }}</p>{% endfor %}
+    <p class="hero-actions">
+      <a class="button" href="#classement">Voir le classement</a>
+      <a class="button button-quiet" href="#carte-vignoble">Explorer la carte</a>
+    </p>
+  </div>
+  <p class="hero-note">
+    La surface du vin suit la tendance de la chaleur depuis {{ vin.annees[0] }}, chaque goutte est une saison.
+  </p>
+</section>
+
+<section id="classement" class="ranking" aria-labelledby="titre-classement">
+  <img class="ranking-grappe" src="/static/img/grappe-noire.svg" alt="" width="200" height="260">
+  <div class="section-head">
+    <h2 id="titre-classement">Le classement {{ annee }}</h2>
+    <p>
+      Le score sur 100 combine la chaleur, la canicule, le gel et la pluie de la saison,
+      comparés à la normale de chaque appellation. 50 correspond à une saison ordinaire.
+      <a href="/methode">Comment le score est calculé</a>.
+    </p>
+    <p>
+      Saison du 1er avril au 30 septembre, {{ resume.n_appellations }} appellations,
+      données jusqu'au {{ statut.date_derniere_donnee | fr_date }}.
+    </p>
+  </div>
+
+  <div class="ranking-outils" hidden>
+    <label class="ranking-region">Région
+      <select id="classement-region" autocomplete="off">
+        <option value="">Toutes</option>
+        {% for nom in classement | map(attribute="region") | unique | sort %}<option>{{ nom }}</option>{% endfor %}
+      </select>
+    </label>
+    <div class="segments" role="group" aria-label="Trier le classement">
+      <button type="button" data-tri="score" aria-pressed="true">Par score</button>
+      <button type="button" data-tri="nom" aria-pressed="false">Par nom</button>
+      <button type="button" data-tri="nord" aria-pressed="false">Du nord au sud</button>
+    </div>
+    <p class="ranking-etat" role="status"></p>
+  </div>
+
+  <div class="echelle">
+    <ol class="echelle-piste" aria-label="Nombre d'appellations par verdict">
+      {% for seuil, label in verdicts_ordre | reverse %}
+      {% set fin = 100 if loop.last else (verdicts_ordre | reverse | list)[loop.index][0] %}
+      <li class="echelle-zone" style="left: {{ seuil }}%; width: {{ fin - seuil }}%">
+        <span class="echelle-nom">{{ label }}</span> <span class="echelle-n"><span class="visually-hidden">: </span>{{ resume.verdicts[label] }}</span>
+        <span class="echelle-trait v{{ verdict_rank[label] }}" aria-hidden="true"></span>
+        <span class="echelle-seuil" aria-hidden="true">{{ seuil }}</span>
+      </li>
+      {% endfor %}
+      <li class="echelle-repere" aria-hidden="true"><span>50, saison ordinaire</span></li>
+    </ol>
+  </div>
+
+  <ol class="meter-list" data-tri="score">
+    {% for r in classement %}
+    <li data-nom-tri="{{ r.nom }}" data-region="{{ r.region }}" data-lat="{{ r.lat }}" data-rang="{{ loop.index }}" class="{% if loop.index <= 3 %}est-podium{% elif r.score >= 55 %}est-large{% endif %}">
+      <a class="meter-row{% if r.score > 68 %} est-haut{% endif %}" data-vers-fiche href="/appellation/{{ r.id }}?annee={{ annee }}" style="--score: {{ r.score }}%">
+        <span class="meter-rank">{{ loop.index }}</span>
+        <span class="meter-piste">
+          <span class="meter-bar" aria-hidden="true"><span class="meter-fill v{{ verdict_rank[r.verdict] }}"></span></span>
+          <span class="meter-label">
+            <span class="meter-score">{{ r.score }}<span class="visually-hidden"> sur 100</span></span>
+            <span class="meter-app" data-nom>{{ r.nom }}</span>
+            {% if r.region != r.nom %}<span class="meter-region">{{ r.region }}</span>{% endif %}
+          </span>
+        </span>
+        <span class="meter-verdict">{{ r.verdict }}</span>
+        <span class="meter-analogue">{% if r.analogue %}comme {{ r.analogue }}{% endif %}</span>
+      </a>
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+
+<section id="carte-vignoble" class="vineyard" aria-labelledby="titre-carte">
+  <div class="section-head">
+    <h2 id="titre-carte">Le vignoble en relief</h2>
+    <p>
+      Chaque appellation est une rosace : six pétales, d'avril à septembre dans le sens horaire.
+      Un pétale pourpre dépasse le cercle quand le mois a été plus chaud que la normale 1991-2020, un
+      pétale vert reste en deçà quand il a été plus froid ; au centre, l'écart moyen de la saison.
+      Lancez la lecture pour voir {{ tapisserie.annees | length }} saisons défiler, ou cliquez sur une rosace.
+    </p>
+  </div>
+
+  <div class="map-cadre">
+  <div class="map-stage">
+    <div class="map-canvas" role="application"
+         aria-label="Carte en relief des {{ resume.n_appellations }} appellations. Le classement plus bas présente les mêmes informations sous forme de liste."></div>
+
+    <p class="map-year" aria-live="polite"><span class="map-year-value">{{ annee }}</span></p>
+
+    <div class="map-legend" aria-hidden="true">
+      <div class="map-legend-heat">
+        <svg class="rose-key" viewBox="-44 -44 88 88" aria-hidden="true"></svg>
+        <span class="map-legend-text">
+          <span>Un pétale par mois, d'avril à septembre.</span>
+          <span>Il dépasse le cercle quand le mois a été plus chaud.</span>
+          <span class="scale">−6 °C
+            <ol class="scale-steps">{% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}</ol>
+            +6 °C</span>
+        </span>
+      </div>
+      <ol class="map-legend-score legend-verdicts" hidden>
+        {% for _, label in verdicts_ordre | reverse %}
+        <li><span class="swatch v{{ verdict_rank[label] }}"></span>{{ label }}</li>
+        {% endfor %}
+      </ol>
+    </div>
+
+    <aside class="map-panel" hidden aria-live="polite">
+      <button type="button" class="map-panel-close" aria-label="Fermer">×</button>
+      <p class="map-panel-region"></p>
+      <h3 class="map-panel-title"></h3>
+      <dl class="map-panel-facts"></dl>
+      <a class="map-panel-link button" href="#">Découvrir l'appellation</a>
+    </aside>
+
+    <div class="map-tooltip" role="tooltip" hidden></div>
+    <p class="map-offline" hidden>Fond de carte indisponible hors connexion : seuls les contours des régions sont affichés.</p>
+  </div>
+
+  <div class="map-controls">
+    <button type="button" class="map-play" aria-pressed="false">
+      <svg class="icon-play" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z"/></svg>
+      <svg class="icon-pause" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z"/></svg>
+      <span class="map-play-label">Lecture</span>
+    </button>
+    <div class="map-timeline" style="--n: {{ tapisserie.annees | length }}">
+      <label for="map-annee" class="visually-hidden">Millésime affiché</label>
+      <div class="map-strip" aria-hidden="true">{% for z in vin.serie %}<i class="{{ z | stripe }}"></i>{% endfor %}</div>
+      <input id="map-annee" type="range" aria-valuetext="{{ tapisserie.annees[-1] }}"
+             min="0" max="{{ tapisserie.annees | length - 1 }}" step="1" value="{{ tapisserie.annees | length - 1 }}">
+      <div class="map-ticks" aria-hidden="true">
+        <span>{{ tapisserie.annees[0] }}</span><span>Chaleur moyenne des saisons</span><span>{{ tapisserie.annees[-1] }}</span>
+      </div>
+    </div>
+    <div class="map-metric segments" role="radiogroup" aria-label="Mesure affichée">
+      <button type="button" role="radio" aria-checked="true" data-metric="chaleur">Chaleur</button>
+      <button type="button" role="radio" aria-checked="false" data-metric="score">Score</button>
+    </div>
+    <button type="button" class="map-reset">Vue d'ensemble</button>
+  </div>
+  </div>
+</section>
+
+<section class="tapestry" aria-labelledby="titre-tapisserie">
+  <div class="section-head">
+    <h2 id="titre-tapisserie">{{ tapisserie.annees | length }} saisons de chaleur, du nord au sud</h2>
+    <p>
+      Une ligne par appellation, une case par saison. Vert : plus fraîche que la normale 1991-2020 de
+      l'appellation ; pourpre : plus chaude. Cliquez sur une case pour ouvrir la saison.
+    </p>
+  </div>
+  <div class="scale tapestry-legende" aria-hidden="true">
+    <span>Bien plus fraîche</span>
+    <ol class="scale-steps">
+      {% for s in ["m3","m1","0","1","3"] %}<li class="d{{ s }}"></li>{% endfor %}
+    </ol>
+    <span>Bien plus chaude</span>
+  </div>
+  <div id="tapisserie" class="chart chart-tapestry"
+       role="img"
+       aria-label="Écart de chaleur à la normale pour {{ resume.n_appellations }} appellations de {{ tapisserie.annees[0] }} à {{ annee }}. Les données sont téléchargeables en CSV."></div>
+  <p class="table-link"><a href="/api/indicateurs.csv">Télécharger toutes les données (CSV)</a></p>
+  <script type="application/json" id="data-tapisserie">{{ tapisserie | tojson }}</script>
+</section>
+{% endblock %}
+
+{% block scripts_charts %}<script src="/static/vendor/echarts-5.5.1.min.js" defer></script>{% endblock %}
+{% block scripts_extra %}
+  <script src="/static/vendor/maplibre-gl-5.24.1.js" defer></script>
+  <script src="/static/js/classement.js?v={{ empreinte }}" defer></script>
+  <script src="/static/js/carte.js?v={{ empreinte }}" defer></script>
+{% endblock %}

@@ -1,0 +1,274 @@
+/* =============================================================================
+   Millésime : socle commun à toutes les pages (tokens, base, en-tête, ouverture,
+   titres, boutons, tableaux, pied de page). Chaque page ajoute sa propre feuille :
+   accueil.css, fiche.css, cave.css, methode.css.
+   Idée directrice : la surface du vin est la courbe du climat.
+   ========================================================================== */
+
+@font-face {
+  font-family: "Bodoni Moda";
+  src: url("/static/vendor/fonts/bodoni-moda-opsz.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("/static/vendor/fonts/hanken-grotesk-wght.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* --- Tokens : clair ------------------------------------------------------- */
+:root {
+  color-scheme: light;
+  --paper: #f7f6f9;
+  --surface: #ffffff;
+  --ink: #2a1622;
+  --ink-2: #6e5f68;
+  --rule: #e4dfe3;
+  --grid: #ece8eb;
+  --axis: #c9c1c6;
+  --wine: #7a1f45;
+  --wine-wash: #f3e6ec;
+  --focus: #2370cd;
+  --cave: #3d0c22;
+  --cave-ink: #f6e9ee;
+  --cave-ink-2: #d5b3c2;
+  --gold: #9c7a2e;
+  --label: #fffdf8;
+
+  /* Le vin des ouvertures : surface éclairée, corps, fond du verre, écume */
+  --vin-clair: #a82a5c;
+  --vin: #6d1238;
+  --vin-fond: #2c0617;
+  --vin-ecume: #f0b9cd;
+  --sur-vin: #fff4f7;
+  --sur-vin-2: #ecc3d1;
+
+  /* Verdicts : rampe ordinale à une teinte (validée, contraste ≥ 2:1 sur la surface) */
+  --score-1: #d98fb0;
+  --score-2: #b9567f;
+  --score-3: #8e2a55;
+  --score-4: #5a1234;
+
+  /* Écart de chaleur : divergente bleu ↔ rouge, milieu gris neutre, bras symétriques */
+  --d-m4: #47722a; --d-m3: #47722a; --d-m2: #a9c474; --d-m1: #a9c474;
+  --d-0: #ece8da;
+  --d-1: #d58aaa; --d-2: #d58aaa; --d-3: #7a1442; --d-4: #7a1442;
+  --wood: #8a6142;
+  --d-na: transparent;
+
+  /* Fond de la carte 3D */
+  --map-water: #dde5ee;
+  --map-water-line: #a9bdd3;
+  --map-shadow: #7a6a73;
+  --map-highlight: #ffffff;
+
+  --font-display: "Bodoni Moda", "Bodoni 72", Didot, Georgia, serif;
+  --font-text: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Échelle typographique (rapport ~1,33, arrondie) */
+  --fs-small: 0.8125rem;  /* 13 */
+  --fs-ui: 0.9375rem;     /* 15 */
+  --fs-body: 1.0625rem;   /* 17 */
+  --fs-lede: 1.375rem;    /* 22 */
+  --fs-h2: 1.75rem;       /* 28 */
+  --fs-h1: 2.75rem;       /* 44 */
+  --fs-year: clamp(6rem, 19vw, 15rem);
+
+  --bord: max(var(--gutter), calc((100% - 1240px) / 2));
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --r-s: 8px;
+  --r-m: 14px;
+  --fs-titre: clamp(2.25rem, 5vw, 4.25rem);
+  --fs-geant: clamp(4rem, 13vw, 12rem);
+
+  --gutter: clamp(16px, 4vw, 48px);
+  --measure: 68ch;
+}
+
+/* --- Tokens : sombre (pas choisis pour la surface sombre, pas une inversion) --- */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #1b1418;
+    --surface: #231a1f;
+    --ink: #f1e9ee;
+    --ink-2: #b3a3ad;
+    --rule: #3a2e35;
+    --grid: #30262b;
+    --axis: #54464e;
+    --wine: #e58ab0;
+    --wine-wash: #3a2430;
+    --focus: #86baf5;
+    --cave: #2c0a19;
+    --gold: #cfab5e;
+    --label: #271d20;
+    --score-1: #8e3a5f; --score-2: #b05080; --score-3: #d0779f; --score-4: #f0aecb;
+    --d-m4: #a8d05c; --d-m3: #a8d05c; --d-m2: #57702f; --d-m1: #57702f;
+    --d-0: #3b3438;
+    --d-1: #8d4064; --d-2: #8d4064; --d-3: #ee8dba; --d-4: #ee8dba;
+    --wood: #a67c5a;
+    --map-water: #1c2631;
+    --map-water-line: #34506b;
+    --map-shadow: #000000;
+    --map-highlight: #4a3a43;
+  }
+}
+
+
+/* --- Base ------------------------------------------------------------------- */
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-text);
+  font-size: var(--fs-body);
+  line-height: 1.55;
+  font-feature-settings: "kern", "liga";
+}
+a { color: var(--wine); text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+a:hover { text-decoration-thickness: 2px; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
+h1, h2, h3 { margin: 0; font-weight: 500; line-height: 1.15; }
+h2 { font-family: var(--font-display); font-size: var(--fs-h2); font-variation-settings: "opsz" 28; }
+p { margin: 0 0 0.75em; }
+.muted { color: var(--ink-2); }
+.visually-hidden {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+}
+.skip { position: absolute; left: -999px; top: 0; }
+.skip:focus { left: var(--gutter); top: 8px; background: var(--surface); padding: 8px 12px; z-index: 10; }
+.js .js-hide { display: none; }
+
+
+/* Passage d'une page à l'autre : le vin et l'en-tête restent, le nom choisi se déplace */
+@view-transition { navigation: auto; }
+.topbar { view-transition-name: entete; }
+.vin { view-transition-name: vin; }
+.fiche-title { view-transition-name: nom-appellation; }
+::view-transition-group(*) { animation-duration: 0.55s; animation-timing-function: var(--ease); }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* --- Gabarit : sections pleine largeur, contenu aligné sur --bord ------------------ */
+html { overflow-x: clip; scroll-padding-top: 88px; }
+main { width: 100%; }
+main > * { padding-inline: var(--bord); }
+main > section:not(.ouverture) { padding-block: clamp(56px, 9vw, 128px); }
+.section-head { max-width: 60rem; margin-bottom: clamp(28px, 4vw, 52px); }
+.section-head p { color: var(--ink-2); max-width: 62ch; }
+.section-head h2 { margin-bottom: 18px; }
+h2 { font-size: var(--fs-titre); line-height: 1; letter-spacing: -0.025em; font-variation-settings: "opsz" 72; text-wrap: balance; }
+h3 { font-size: 1.25rem; }
+
+/* Bande sombre : au plus une par page, pour le moment fort */
+.bande-cave {
+  background: var(--vin-fond); color: var(--sur-vin);
+  --ink: var(--sur-vin); --ink-2: var(--sur-vin-2); --rule: rgb(255 255 255 / 0.16); --axis: rgb(255 255 255 / 0.3);
+  --wine: #f2a9c3; --focus: #ffd9e5;
+}
+
+/* --- Ouverture : le vin dont la surface suit la chaleur des saisons ---------------- */
+.ouverture { position: relative; isolation: isolate; overflow: hidden; padding-block: clamp(28px, 4vw, 56px) 0; min-height: 420px; }
+.ouverture--haute { min-height: min(100svh, 980px); margin-top: -76px; padding-top: 108px; }
+.vin { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+/* Sans JavaScript : un fond de vin plat garde lisibles les textes --sur-vin */
+.vin:empty { background: linear-gradient(to top, var(--vin-fond), var(--vin)) bottom / 100% 40% no-repeat; }
+.vin canvas, .vin svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+/* --- Bandeau de copie de secours ---------------------------------------------- */
+.banner { background: var(--vin-fond); color: var(--sur-vin); font-size: var(--fs-small); padding: 8px var(--gutter); text-align: center; }
+
+/* --- En-tête ------------------------------------------------------------------ */
+.topbar { position: sticky; top: 0; z-index: 50; transition: background 0.3s var(--ease), box-shadow 0.3s var(--ease); }
+.topbar.est-defile {
+  background: color-mix(in srgb, var(--paper) 82%, transparent); box-shadow: 0 1px 0 var(--rule);
+  -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+}
+.masthead { display: flex; align-items: center; justify-content: space-between; gap: 8px 24px; min-height: 76px; padding: 10px var(--bord); }
+.wordmark { min-height: 44px; display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-display); font-size: 1.75rem; font-weight: 600; letter-spacing: -0.01em; color: var(--ink); text-decoration: none; }
+.masthead nav { display: flex; gap: clamp(4px, 1vw, 12px); font-size: var(--fs-ui); font-weight: 500; }
+.masthead nav a { display: inline-flex; align-items: center; min-height: 44px; color: var(--ink); text-decoration: none; padding: 10px 14px; border-radius: 999px; transition: background 0.2s; }
+.masthead nav a:hover { background: color-mix(in srgb, var(--wine) 12%, transparent); }
+.masthead nav a [data-cave-count] { white-space: pre; }
+.masthead nav a[aria-current="page"] { background: var(--ink); color: var(--paper); }
+
+
+.scale { display: flex; align-items: center; gap: 10px; font-size: var(--fs-small); color: var(--ink-2); margin-top: 8px; }
+.scale-steps { display: flex; gap: 2px; list-style: none; margin: 0; padding: 0; }
+.scale-steps li { width: 22px; height: 12px; border-radius: 2px; }
+.table-link { font-size: var(--fs-small); margin-top: 12px; }
+
+/* Classes de la palette divergente, partagées entre bandes HTML et légende */
+.dm4 { background: var(--d-m4); } .dm3 { background: var(--d-m3); }
+.dm2 { background: var(--d-m2); } .dm1 { background: var(--d-m1); }
+.d0 { background: var(--d-0); }
+.d1 { background: var(--d-1); } .d2 { background: var(--d-2); }
+.d3 { background: var(--d-3); } .d4 { background: var(--d-4); }
+.d-na { background: repeating-linear-gradient(45deg, var(--grid) 0 2px, transparent 2px 5px); }
+
+/* Rampe des verdicts */
+.v1 { background: var(--score-1); } .v2 { background: var(--score-2); }
+.v3 { background: var(--score-3); } .v4 { background: var(--score-4); }
+.swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 8px; vertical-align: 0.05em; }
+
+.data-table { width: 100%; border-collapse: collapse; font-size: var(--fs-ui); }
+.data-table th, .data-table td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+.data-table thead th { font-weight: 500; color: var(--ink-2); font-size: var(--fs-small); border-bottom-color: var(--axis); }
+.data-table tbody th { font-weight: 400; }
+.data-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 24px; }
+.data-table .unit { color: var(--ink-2); margin-left: 4px; font-size: var(--fs-small); }
+.data-table.compact { max-width: 26rem; margin-top: 16px; }
+
+/* Barre d'écart centrée sur la normale */
+.zbar { display: inline-block; vertical-align: middle; position: relative; width: 120px; height: 8px; margin-right: 12px; background: linear-gradient(var(--axis), var(--axis)) center / 1px 100% no-repeat; }
+.zbar-fill { position: absolute; top: 0; height: 100%; background: var(--ink-2); }
+.zbar-fill.pos { left: 50%; border-radius: 0 3px 3px 0; }
+.zbar-fill.neg { right: 50%; border-radius: 3px 0 0 3px; }
+.zbar-text { color: var(--ink-2); font-size: var(--fs-small); }
+
+/* --- Boutons et champs ---------------------------------------------------------------- */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 12px 24px;
+  border: 1.5px solid var(--vin); border-radius: 999px; cursor: pointer; text-decoration: none;
+  background: var(--vin); color: var(--sur-vin); font: inherit; font-size: var(--fs-ui); font-weight: 600; line-height: 1.2;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+.button:hover { background: var(--vin-clair); border-color: var(--vin-clair); }
+.button:active { transform: scale(0.98); }
+.button:disabled { background: var(--wine-wash); border-color: var(--wine-wash); color: var(--ink); cursor: default; transform: none; }
+.button-quiet { background: transparent; border-color: var(--axis); color: var(--ink); }
+.button-quiet:hover { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+select, input:not([type="range"]) {
+  font: inherit; font-size: var(--fs-ui); color: var(--ink); background: var(--surface);
+  min-height: 48px; border: 1.5px solid var(--axis); border-radius: var(--r-s); padding: 8px 14px; max-width: 100%;
+}
+select:hover, input:not([type="range"]):hover { border-color: var(--wine); }
+input[type="range"] { accent-color: var(--wine); }
+
+/* --- Pied de page : le fond du verre ------------------------------------------------------ */
+.vines { height: clamp(90px, 14vw, 190px); margin-bottom: -1px; background: url("/static/img/vignoble.svg") center bottom / cover no-repeat; }
+.cellar { background: #3d0c22; color: var(--cave-ink-2); }
+.colophon { padding: 32px var(--bord) 56px; font-size: var(--fs-small); }
+.colophon p { max-width: 90ch; }
+.colophon a { color: var(--cave-ink); }
+.cellar :focus-visible { outline-color: var(--cave-ink); }
+
+@media (max-width: 640px) {
+  html { scroll-padding-top: 124px; }
+  .masthead { flex-wrap: wrap; justify-content: flex-start; }
+  .masthead nav { flex-wrap: wrap; margin-inline: -10px; }
+  .masthead nav a { padding: 8px 10px; font-size: var(--fs-small); }
+  .ouverture--haute { margin-top: -112px; padding-top: 136px; }
+  .zbar { display: none; }
+  .data-table { font-size: var(--fs-small); }
+  .data-table .num { padding-right: 10px; }
+}

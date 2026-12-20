@@ -1,0 +1,18 @@
+# Seul le nécessaire entre dans l'image : code, config, scripts, copie de secours.
+.git
+.github
+.venv
+venv
+**/__pycache__
+.pytest_cache
+.ruff_cache
+logs
+data/raw
+data/processed
+data/cache
+tests
+docs
+doc
+*.pdf
+.DS_Store
+.env

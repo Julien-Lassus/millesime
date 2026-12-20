@@ -1,0 +1,144 @@
+# CLAUDE.md : Millésime
+
+Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
+« Suivi » à jour à la fin de chaque session.
+
+## Le projet
+
+- **Cours** : « Ingénierie du code / Initiation au DevOps », Master 2 MoSEF, Paris 1. Groupe de 2 :
+  Julien code, sa collègue a accès au dépôt.
+- **Rendu : mercredi 23/12/2026.** Il faut le lien GitHub, un README détaillé et un rapport PDF
+  qui décrit le problème business et comment la solution y répond.
+- **Règle d'évaluation** : le prof fait `git clone` puis `./deploy.sh`, et l'app doit tourner sous
+  Mac, Windows (Git Bash) et Linux. Ce qui est noté, c'est le déploiement : robustesse,
+  portabilité, scripts dont au moins un en Bash, Docker, venv, réseau et permissions, doc.
+- **Le sujet, Millésime** : juger un millésime avant les critiques. Pour 21 appellations, on
+  calcule des indicateurs viticoles à partir de la météo du 1er avril au 30 septembre, on les
+  compare à la normale 1991-2020, on en tire un score sur 100 et les 3 « millésimes voisins ».
+  Persona : une acheteuse en primeur.
+- **Dépôt** : https://github.com/Julien-Lassus/millesime (public).
+- **Ne jamais publier** `doc/` ni `projet_contexte.pdf` : ce sont des supports de cours
+  « C2 – Usage restreint », déjà ignorés par git.
+
+## Règles de travail
+
+- **GitFlow** : `main` (protégée, PR obligatoire), `develop` et des branches `feature/*` ou
+  `fix/*`.
+  - Une branche par incrément, puis une PR vers `develop` avec un corps en français.
+  - Fusionner la PR (`gh pr merge N --merge`) seulement quand la CI est verte.
+  - La release passe de `develop` vers `main` par une PR, avec le tag `v1.0.0`.
+- **Commits** en français, au format conventionnel (`feat(...)`, `fix(...)`, `docs:`), terminés
+  par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Langue** : tout le texte de l'app, des docs et des commits est en français. Le design suit
+  le skill `frontend-design` ; les palettes ont été validées avec le skill `dataviz`.
+- **Avant chaque PR** :
+  - `uv run ruff format src tests && uv run ruff check src tests && uv run pytest -q` ;
+  - ShellCheck sur les scripts : `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x deploy.sh scripts/*.sh docker/entrypoint.sh`.
+- **Scripts Bash compatibles 3.2** (macOS) : pas de tableaux associatifs ni de `mapfile` ;
+  `date_minus_days` de `scripts/lib.sh` gère `date` BSD comme GNU.
+- **Docker sur ce Mac** : la commande est dans `~/.docker/bin`, qui n'est pas toujours dans le
+  PATH ; préfixer avec `export PATH="$HOME/.docker/bin:$PATH"`. Docker Desktop doit être lancé.
+- **Après un changement de dépendances**, régénérer `requirements.txt` :
+  `uv export --no-dev --no-hashes --no-emit-project --format requirements-txt -o requirements.txt`.
+- **Tests visuels** : utiliser le plugin Chrome DevTools MCP (`new_page`, `take_screenshot`,
+  `lighthouse_audit`, `performance_start_trace`). Lancer l'app de test avec
+  `./deploy.sh --local --no-browser --skip-fetch --port 8001`, puis l'arrêter avec
+  `./deploy.sh --stop`.
+
+## Architecture (voir README.md pour le détail)
+
+- `deploy.sh` : point d'entrée unique. Il utilise Docker s'il est disponible, sinon un venv ;
+  il choisit un port libre et attend `/health`. Options : `--port --local --public --skip-fetch --stop --logs --rebuild`.
+- `scripts/` :
+  - `lib.sh` : fonctions communes ;
+  - `data_getter.sh` : appels curl vers Open-Meteo, `--latest` ou `--backfill A B` ;
+  - `geocode_appellations.sh` ;
+  - `install_local.sh` et `run_local.sh` : mode sans Docker ;
+  - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic.
+- `docker/entrypoint.sh` : calcule les indicateurs depuis la copie de secours, lance le serveur
+  tout de suite et met à jour la dernière saison depuis l'API **en arrière-plan**. L'app
+  recharge ses données quand `statut.json` change.
+- `src/millesime/` :
+  - `etl/` : extraction, transformation, pipeline (`python -m millesime.etl`) ;
+  - `analytics/` : `score.py`, `analogues.py`, `backtest.py` ;
+  - `web/` : FastAPI et Jinja2.
+    - `static/css/` : `millesime.css` (socle : tokens, en-tête, boutons) puis une feuille par page
+      (`accueil`, `fiche`, `cave`, `methode`) ;
+    - `static/js/vin.js` : le vin animé des ouvertures (WebGL, repli SVG), contrat en tête de fichier ;
+    - `static/js/socle.js`, `classement.js`, `fiche.js` : en-tête et transitions, tri du classement, fiche ;
+    - `static/js/millesime.js` : tapisserie et courbe de chaleur (ECharts) ;
+    - `static/js/carte.js` : carte MapLibre en relief, « rosaces de saison » en SVG ;
+    - `static/js/cave.js` : page `/cave`, sélection gardée en `localStorage` ;
+    - `static/img/` : illustrations SVG originales (grappes, feuilles, sarment, paysage, stades) ;
+    - `locator.py` : carte de situation en SVG sur la page d'appellation.
+- **Données** :
+  - Open-Meteo, modèle `era5_seamless` (`era5_land` n'a ni pluie ni évapotranspiration).
+    Quota de 10 000 appels par jour ; une saison compte pour environ 13 appels.
+  - `data/raw/` (ignoré par git) : un JSON par appellation et par saison.
+  - `data/snapshot/daily.csv.gz` : **copie de secours versionnée**, utilisée hors connexion.
+  - `config/appellations.csv` : les 21 appellations géocodées.
+  - `config/appellations_portraits.csv` : cépages, sols, surface, d'après Wikipédia (CC BY-SA).
+  - `--update-snapshot` ne recalcule pas les indicateurs : lancer ensuite
+    `uv run python -m millesime.etl`.
+  - `config/millesimes_reference.csv` : notes Berry Bros. & Rudd (1991-2024), qui servent
+    uniquement à la validation, et uniquement pour les appellations de rouge.
+- **Ressources servies par l'app** (pas de CDN) : ECharts 5.5.1, MapLibre 5.24.1, les polices
+  et les GeoJSON de la France. Seuls le fond OpenFreeMap et le relief AWS Terrain Tiles
+  viennent d'internet, avec un repli local.
+
+## Design : ce que Julien a validé ou rejeté
+
+- Thème **vigne et vin** partout : le site d'origine a été jugé « trop fade ».
+- **La lisibilité passe avant la décoration.** Des grains de raisin à la place des cases ont été
+  essayés puis retirés (« ça manque de clarté »). Les graphiques restent plats.
+- Couleurs de chaleur : vert (plus frais) → pourpre (plus chaud), 5 niveaux francs (tokens `--d-*`
+  de `millesime.css`), communs à la tapisserie, au calendrier et aux rosaces.
+- Refonte du 19/12 : la surface du vin est la tendance de la chaleur depuis
+  1950, chaque goutte est une saison. Pas de pastilles 01/02/03, de mot coloré dans les titres ni de
+  cartes arrondies empilées.
+- Carte : le fond en relief plaît. Les colonnes 3D rouges ont été remplacées par les rosaces.
+
+## Pièges connus
+
+- CSS et JS sont en cache un jour. Leur URL porte une empreinte du contenu, calculée **au démarrage** :
+  relancer l'app après un changement, ou recharger sans le cache (Cmd+Maj+R).
+- Tester les clics avec la vraie souris (DevTools `click`), pas avec `dispatchEvent` : un clic sur
+  la carte était cassé sans que les clics simulés le montrent.
+- `gh pr checks --watch` peut rendre un code 0 alors qu'un job est annulé : vérifier que les
+  **5 jobs** sont `SUCCESS` avant de fusionner (`gh pr view N --json statusCheckRollup`).
+
+## Suivi (mettre à jour à chaque session)
+
+### Fait au 17/12/2026
+
+- PR #1 à #24 fusionnées dans `develop`. **CI verte** : qualité, Docker, et mode local sous
+  Ubuntu, macOS (`macos-15-intel`) et Windows.
+- **Tests** : 55 tests pytest ; ShellCheck sans avertissement.
+- **Données** : historique complet 1950-2026 (21 × 77 = 1 617 saisons), copie de secours
+  comprise (PR #23). Plus aucune récupération en cours.
+- **Score** : validation 1991-2024, Spearman 0,47 à Bordeaux (79 % de paires bien ordonnées),
+  0,08 en Bourgogne (48 %, pas de signal). Bonus de déficit hydrique modéré (PR #11) et
+  écart-type minimal de 2,5 jours pour la canicule (PR #17).
+- **2026** : record de chaleur depuis 1950 dans les 21 appellations ; 2003 est le plus proche
+  (10 sur 21). Bandol 67, Champagne 66, Muscadet 23.
+- **Site** : accueil (carte, tapisserie, classement), page d'appellation illustrée (étiquette,
+  cycle de la vigne, portrait, millésimes voisins en bouteilles, calendrier), `/cave`,
+  `/methode`, API sous `/docs`.
+### Fait au 20/12/2026
+
+- Refonte visuelle publiée à la demande de Julien (PR #26), README et captures `docs/img/` fusionnés.
+- `git clone` puis `./deploy.sh` testés sans Docker sur ce Mac, avec Python 3.13 et 3.14. Docker
+  Desktop n'y est plus installé : le mode Docker est vérifié par la CI seulement.
+
+### Reste à faire, dans l'ordre
+
+1. Relire le rapport `docs/rapport/rapport.md` : design actuel, tableau « normale, 2003, 2026 »
+   avec l'historique complet, et **nom de la collègue** (demandé, pas encore donné).
+2. Générer le PDF avec `bash scripts/build_report.sh`, puis le lier dans le README.
+3. Tester la refonte sous Firefox et Safari (Lighthouse refait le 19/12 : 100/100/100).
+4. PR finale de `develop` vers `main`, puis tag `v1.0.0`.
+5. Envoi au prof : lien GitHub, README et PDF.
+
+### Points à trancher
+
+- Avec `--skip-fetch`, le bandeau dit à tort que l'API n'a pas répondu.
