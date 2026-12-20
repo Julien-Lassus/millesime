@@ -7,7 +7,7 @@
 quelles appellations ont eu une bonne année, et à quelles saisons passées celle-ci ressemble.
 
 Projet du cours *Ingénierie du code / Initiation au DevOps*, Master 2 MoSEF,
-Université Paris 1 Panthéon-Sorbonne (2026).
+Université Paris 1 Panthéon-Sorbonne (2026), par Julien Lassus et Hajar Sriri.
 
 ![Page d'accueil de Millésime](docs/img/accueil.png)
 
@@ -49,7 +49,7 @@ L'application répond à deux questions :
   proches (méthode des analogues) donnent un repère que l'acheteur connaît déjà.
 
 La problématique business détaillée est dans le rapport :
-[`docs/rapport/rapport.md`](docs/rapport/rapport.md).
+[`docs/rapport/rapport.pdf`](docs/rapport/rapport.pdf).
 
 ## 2. Démarrage rapide
 
