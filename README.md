@@ -49,7 +49,7 @@ L'application répond à deux questions :
   proches (méthode des analogues) donnent un repère que l'acheteur connaît déjà.
 
 La problématique business détaillée est dans le rapport :
-[`docs/rapport/rapport.pdf`](docs/rapport/rapport.pdf).
+[`docs/rapport/rapport.md`](docs/rapport/rapport.md).
 
 ## 2. Démarrage rapide
 
@@ -126,6 +126,8 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
 | `/docs` | documentation interactive de l'API (générée par FastAPI) |
 
+![La carte en relief : une rosace par appellation](docs/img/carte.png)
+
 La carte 3D :
 
 - **Une rosace par appellation.** Six pétales, d'avril à septembre : leur longueur et leur couleur
@@ -138,6 +140,10 @@ La carte 3D :
 - Le fond (OpenFreeMap, données OpenStreetMap) et le relief (AWS Terrain Tiles) sont chargés en
   ligne, **sans clé**. Hors connexion, la carte garde les contours des régions, servis par
   l'application, et les rosaces.
+
+| Fiche d'une appellation | Ma cave en primeur |
+|---|---|
+| ![Fiche de Pauillac](docs/img/fiche.png) | ![Ma cave en primeur](docs/img/cave.png) |
 
 API JSON :
 
@@ -200,7 +206,7 @@ millesime/
 │   └── web/                     app.py, routes_api.py, routes_pages.py, templates/, static/
 ├── data/snapshot/daily.csv.gz   copie de secours (versionnée)
 ├── tests/                       tests pytest (aucun appel réseau)
-├── docs/rapport/                rapport (Markdown → PDF)
+├── docs/rapport/, docs/img/     rapport (Markdown → PDF) et captures d'écran
 ├── .github/workflows/ci.yml     intégration continue
 ├── pyproject.toml, uv.lock      dépendances (développement, géré par uv)
 └── requirements.txt             dépendances de production (exportées depuis uv.lock)
@@ -347,7 +353,7 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 | « Docker est installé mais pas démarré » | ouvrir Docker Desktop, attendre qu'il soit prêt, relancer |
 | `docker: command not found` juste après l'installation | ouvrir un nouveau terminal (ou laisser `deploy.sh` le trouver dans `~/.docker/bin`) |
 | Port 8000 occupé | `deploy.sh` prend le suivant automatiquement, ou `--port 8080` |
-| Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu ; l'application fonctionne avec les données du dépôt |
+| Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu, ou `--skip-fetch` a été utilisé ; l'application fonctionne avec les données du dépôt |
 | `data_getter.sh` s'arrête sur « quota atteint » | quota journalier d'Open-Meteo atteint : relancer le lendemain, il reprend où il s'est arrêté |
 | Python trop ancien (mode local) | installer Python 3.12+, ou utiliser Docker |
 
