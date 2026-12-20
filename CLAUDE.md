@@ -70,7 +70,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
     - `static/js/millesime.js` : tapisserie et courbe de chaleur (ECharts) ;
     - `static/js/carte.js` : carte MapLibre en relief, « rosaces de saison » en SVG ;
     - `static/js/cave.js` : page `/cave`, sélection gardée en `localStorage` ;
-    - `static/img/` : illustrations SVG originales (grappes, feuilles, sarment, paysage, stades) ;
+    - `static/img/` : illustrations SVG originales (grappes, paysage, stades) ;
     - `locator.py` : carte de situation en SVG sur la page d'appellation.
 - **Données** :
   - Open-Meteo, modèle `era5_seamless` (`era5_land` n'a ni pluie ni évapotranspiration).
