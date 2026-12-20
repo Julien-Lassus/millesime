@@ -88,30 +88,74 @@
   }
 
   function initPage(root) {
-    const budget = root.querySelector("#cave-budget");
-    const body = root.querySelector("#cave-lines");
+    const $ = (sel) => document.querySelector(sel);
+    const budget = $("#cave-budget");
+    const body = $("#cave-lines");
+    const vin = document.querySelector("[data-vin]");
+    let undo = null; // dernière suppression : { lines, budget } pour pouvoir l'annuler
 
-    // Met à jour les chiffres sans reconstruire les champs en cours de saisie
+    const setUndo = (text, snapshot) => {
+      undo = snapshot;
+      $("#cave-undo").hidden = !snapshot;
+      $("#cave-undo-text").textContent = text || "";
+    };
+
+    // Le vin monte au niveau du score moyen ; cave vide : presque vide
+    const niveau = (score) => (score === null ? 0.06 : Math.max(0.06, Math.min(1, score / 100)));
+    const pushLevel = (score) => {
+      if (!vin) return;
+      const n = niveau(score);
+      vin.dataset.niveau = String(n);
+      vin.dispatchEvent(new CustomEvent("vin:niveau", { detail: { niveau: n } }));
+    };
+
+
     const refresh = () => {
       const cave = load();
       const c = compute(cave);
-      root.querySelector("#cave-empty").hidden = c.lines.length > 0;
-      root.querySelector("#cave-content").hidden = c.lines.length === 0;
+      $("#cave-empty").hidden = c.lines.length > 0;
+      $("#cave-content").hidden = c.lines.length === 0;
+      let bouteilles = 0;
+      let connues = false;
       c.lines.forEach((l, i) => {
-        const row = body.rows[i];
-        row.querySelector(".cave-amount").textContent = `${euros.format(l.montant)} (${pct.format(l.part)})`;
+        const row = body.children[i];
+        if (!row) return;
+        row.querySelector(".cave-amount").textContent = euros.format(l.montant);
+        row.querySelector(".cave-part").textContent = `${pct.format(l.part)} du budget`;
         row.querySelector(".cave-bottles").textContent = l.bouteilles === null ? "—" : String(l.bouteilles);
+        row.querySelector(".cave-pv").textContent = `${l.poids} sur 10`;
+        if (l.bouteilles !== null) { bouteilles += l.bouteilles; connues = true; }
       });
-      root.querySelector("#cave-score").textContent = c.score === null ? "—" : String(c.score);
-      root.querySelector("#cave-alerts").replaceChildren(...c.alerts.map((a) => el("li", a)));
-      root.querySelector("#cave-regions").replaceChildren(
+      $("#cave-score").textContent = c.score === null ? "—" : String(c.score);
+      $("#cave-score-note").textContent = c.lines.length
+        ? "Pondéré par les montants."
+        : "Ajoutez une appellation pour faire monter le vin.";
+      $("#cave-total-budget").textContent = euros.format(cave.budget);
+      $("#cave-total-btl").textContent = connues ? String(bouteilles) : "—";
+      pushLevel(c.score);
+      $("#cave-alerts").replaceChildren(...c.alerts.map((a) => el("li", a)));
+
+      // Barre segmentée : un segment par appellation, avec son nom et sa part
+      $("#cave-bar").replaceChildren(...c.lines.map((l) => {
+        const li = el("li");
+        li.style.flexGrow = String(Math.max(l.part, 0.0001));
+        li.style.flexBasis = "0";
+        li.title = `${l.nom} ${l.annee} : ${pct.format(l.part)}`;
+        const seg = el("span", undefined, "cave-seg");
+        const nom = el("span", l.nom, "cave-seg-nom");
+        nom.prepend(el("b", pct.format(l.part)));
+        li.append(seg, nom);
+        li.hidden = l.part === 0;
+        return li;
+      }));
+      $("#cave-regions").replaceChildren(
         ...Object.entries(c.regions).sort((a, b) => b[1] - a[1]).map(([name, share]) => {
           const li = el("li");
-          const bar = el("span", undefined, "cave-bar");
+          const bar = el("span", undefined, "cave-bar-fin");
           const fill = el("span");
           fill.style.width = `${share * 100}%`;
           bar.append(fill);
-          li.append(el("span", name), bar, el("span", pct.format(share), "cave-share"));
+          li.append(el("span", name), el("span", pct.format(share), "cave-share"), bar);
           return li;
         }),
       );
@@ -121,45 +165,72 @@
       const cave = load();
       cave.lines[index][field] = value;
       save(cave);
+      setUndo("", null);
       refresh();
+    };
+
+    const field = (label, ...children) => {
+      const d = el("div");
+      d.append(el("span", label), ...children);
+      return d;
     };
 
     const render = () => {
       const cave = load();
       body.replaceChildren(...cave.lines.map((l, i) => {
-        const tr = el("tr");
-        const name = el("th");
-        name.scope = "row";
+        const li = el("li", undefined, "cave-ligne");
+
+        const etiq = el("div", undefined, "cave-etiq");
+        etiq.append(el("span", String(l.annee), "cave-etiq-an"));
+        const sc = el("span", "sur 100", "cave-etiq-sc");
+        sc.prepend(el("b", String(l.score)));
+        etiq.append(sc);
+
+        const id = el("div");
+        const h = el("h3", undefined, "cave-nom");
         const link = el("a", `${l.nom} ${l.annee}`);
         link.href = `/appellation/${encodeURIComponent(l.id)}?annee=${l.annee}`;
-        name.append(link, el("span", `${l.region}, ${l.verdict}`, "cave-sub"));
+        h.append(link);
+        id.append(h, el("span", `${l.region}, ${l.verdict}`, "cave-sub"));
+
+        const remove = el("button", "Retirer", "button button-quiet");
+        remove.type = "button";
+        remove.setAttribute("aria-label", `Retirer ${l.nom} ${l.annee}`);
+        remove.addEventListener("click", () => {
+          const current = load();
+          const snapshot = { lines: current.lines.map((x) => ({ ...x })) };
+          current.lines.splice(i, 1);
+          save(current);
+          render();
+          setUndo(`${l.nom} ${l.annee} retiré de la cave.`, snapshot);
+          $("#cave-undo-btn").focus();
+        });
 
         const weight = el("input");
         Object.assign(weight, { type: "range", name: `poids-${i}`, min: 0, max: 10, step: 1, value: l.poids });
         weight.setAttribute("aria-label", `Poids de ${l.nom} ${l.annee}`);
         weight.addEventListener("input", () => update(i, "poids", Number(weight.value)));
+        const poids = el("div", undefined, "cave-poids");
+        const tete = el("div", undefined, "cave-poids-tete");
+        tete.append(el("span", "Poids"), el("output", "", "cave-pv"));
+        poids.append(tete, weight);
 
         const price = el("input");
         Object.assign(price, { type: "number", name: `prix-${i}`, min: 0, step: 1, placeholder: "Prix (€)", value: l.prix ?? "", inputMode: "decimal" });
         price.setAttribute("aria-label", `Prix par bouteille de ${l.nom} ${l.annee}`);
         price.addEventListener("input", () => update(i, "prix", price.value === "" ? null : Number(price.value)));
 
-        const remove = el("button", "Retirer", "button button-quiet");
-        remove.type = "button";
-        remove.addEventListener("click", () => {
-          const current = load();
-          current.lines.splice(i, 1);
-          save(current);
-          render();
-        });
+        const montant = el("div");
+        montant.append(el("span", "Montant"), el("strong", "", "grand cave-amount"), el("span", "", "discret cave-part"));
+        const btl = el("div");
+        btl.append(el("span", "Bouteilles"), el("strong", "", "grand cave-bottles"));
+        const prix = el("div");
+        prix.append(el("span", "Prix par bouteille (€)"), price);
 
-        const cells = [el("td", String(l.score), "num"), el("td"), el("td", "", "num cave-amount"),
-          el("td"), el("td", "", "num cave-bottles"), el("td")];
-        cells[1].append(weight);
-        cells[3].append(price);
-        cells[5].append(remove);
-        tr.append(name, ...cells);
-        return tr;
+        const regler = el("div", undefined, "cave-regler");
+        regler.append(poids, montant, btl, prix);
+        li.append(etiq, id, remove, regler);
+        return li;
       }));
       refresh();
     };
@@ -171,24 +242,38 @@
       save(cave);
       refresh();
     });
-    root.querySelector("#cave-add").addEventListener("submit", async (e) => {
+    $("#cave-add").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const id = root.querySelector("#cave-app").value;
-      try { await add(id, Number(root.dataset.annee)); render(); } catch (err) { /* API injoignable */ }
+      const id = $("#cave-app").value;
+      try { await add(id, Number(root.dataset.annee)); setUndo("", null); render(); } catch (err) { /* API injoignable */ }
     });
-    root.querySelectorAll("[data-split]").forEach((b) => b.addEventListener("click", () => {
+    document.querySelectorAll("[data-split]").forEach((b) => b.addEventListener("click", () => {
       const cave = load();
       const best = Math.max(1, ...cave.lines.map((l) => l.score));
       cave.lines.forEach((l) => { l.poids = b.dataset.split === "score" ? Math.round((10 * l.score) / best) : 5; });
       save(cave);
+      setUndo("", null);
       render();
     }));
-    root.querySelector("#cave-clear").addEventListener("click", () => {
-      if (!window.confirm("Retirer toutes les appellations de la cave ?")) return;
-      save({ budget: load().budget, lines: [] });
+    $("#cave-clear").addEventListener("click", () => {
+      const current = load();
+      if (!current.lines.length) return;
+      const snapshot = { lines: current.lines.map((x) => ({ ...x })) };
+      save({ budget: current.budget, lines: [] });
       render();
+      setUndo("La cave a été vidée.", snapshot);
+      $("#cave-undo-btn").focus();
     });
-    root.querySelector("#cave-export").addEventListener("click", () => {
+    $("#cave-undo-btn").addEventListener("click", () => {
+      if (!undo) return;
+      const cave = load();
+      cave.lines = undo.lines;
+      save(cave);
+      setUndo("", null);
+      render();
+      $("#cave-lines").querySelector("button, input")?.focus();
+    });
+    $("#cave-export").addEventListener("click", () => {
       // Format français : point-virgule, virgule décimale, BOM pour Excel
       const num = (v) => (v === null || v === undefined ? "" : String(Math.round(v * 100) / 100).replace(".", ","));
       const rows = [["appellation", "region", "millesime", "score", "verdict", "montant_eur", "prix_bouteille_eur", "bouteilles"],
