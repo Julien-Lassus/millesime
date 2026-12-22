@@ -27,8 +27,9 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - Une branche par incrément, puis une PR vers `develop` avec un corps en français.
   - Fusionner la PR (`gh pr merge N --merge`) seulement quand la CI est verte.
   - La release passe de `develop` vers `main` par une PR, avec le tag `v1.0.0`.
-- **Commits** en français, au format conventionnel (`feat(...)`, `fix(...)`, `docs:`), terminés
-  par `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- **Commits** en français, au format conventionnel (`feat(...)`, `fix(...)`, `docs:`), **sans
+  mention d'IA** : pas de ligne `Co-Authored-By: Claude` (demande de Julien, 22/12 ; l'historique
+  a été réécrit pour les retirer).
 - **Langue** : tout le texte de l'app, des docs et des commits est en français. Le design suit
   le skill `frontend-design` ; les palettes ont été validées avec le skill `dataviz`.
 - **Avant chaque PR** :
@@ -125,11 +126,21 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - **Site** : accueil (carte, tapisserie, classement), page d'appellation illustrée (étiquette,
   cycle de la vigne, portrait, millésimes voisins en bouteilles, calendrier), `/cave`,
   `/methode`, API sous `/docs`.
+
 ### Fait au 20/12/2026
 
 - Refonte visuelle publiée à la demande de Julien (PR #26), README et captures `docs/img/` fusionnés.
 - `git clone` puis `./deploy.sh` testés sans Docker sur ce Mac, avec Python 3.13 et 3.14. Docker
   Desktop n'y est plus installé : le mode Docker est vérifié par la CI seulement.
+- Rapport PDF publié (PR #29-#30), signé Julien Lassus et Hajar Sriri. Code inutilisé retiré
+  (PR #31-#32) ; les branches fusionnées sont supprimées : il ne reste que `main` et `develop`.
+
+### Fait au 22/12/2026
+
+- Lignes `Co-Authored-By: Claude` retirées de tout l'historique (`git filter-branch`), puis envoi
+  forcé de `main` et `develop`. Sauvegarde de l'ancien historique :
+  `/private/tmp/claude-501/s/821520007316/scratchpad/historique-avant-reecriture.bundle`.
+- `pyproject.toml` : Hajar Sriri ajoutée aux auteurs ; README à jour (design, arborescence).
 
 ### Reste à faire, dans l'ordre
 
