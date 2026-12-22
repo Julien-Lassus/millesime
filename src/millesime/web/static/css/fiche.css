@@ -1,5 +1,5 @@
 /* Fiche d'appellation : une étiquette sur le vin, puis le récit de la saison.
-   Ordre : ouverture, score, saison jour par jour, millésimes voisins, chaleur, lieu, autres millésimes. */
+   Ordre : ouverture, score, saison jour par jour, millésimes voisins, chaleur, lieu, cep, autres millésimes. */
 
 /* --- Ouverture ------------------------------------------------------------------- */
 .fiche-ouverture {
@@ -185,6 +185,23 @@ main > .portrait.a-sol { padding-bottom: 0; }
 .soil-vine { fill: none; stroke: #7a5234; stroke-width: 6; stroke-linecap: round; }
 .soil-leaf { fill: #66823f; }
 .soil-berry { fill: #7a1f45; }
+
+/* --- Le cep : un cerne par saison ------------------------------------------------------------
+   Sans ancrage de défilement : le texte change de hauteur au survol, le tronc ne doit pas bouger. */
+.cep { overflow-anchor: none; --cep-bois: #6d4c3a; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 32px clamp(32px, 5vw, 80px); align-items: center; }
+.cep h2 { margin-bottom: 22px; }
+.cep-texte p { max-width: 48ch; color: var(--ink-2); }
+.cep-texte .scale { margin: 22px 0; }
+.cep-texte .cep-lecture { min-height: calc(62px + 2.7em); margin: 0; color: var(--ink); font-size: var(--fs-lede); line-height: 1.35; }
+.cep-lecture strong { display: block; font-family: var(--font-display); font-weight: 500; font-variation-settings: "opsz" 72; font-size: 3.5rem; line-height: 1; letter-spacing: -0.03em; margin-bottom: 6px; }
+.cep-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; }
+.cep-coupe { position: relative; width: 100%; max-width: 760px; aspect-ratio: 1; justify-self: end; }
+.cep-coupe canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-color-scheme: dark) { .cep { --cep-bois: #7d5a46; } }
+@media (max-width: 860px) {
+  .cep { grid-template-columns: minmax(0, 1fr); }
+  .cep-coupe { justify-self: center; order: -1; }
+}
 
 /* --- Navigateur de millésimes ------------------------------------------------------------- */
 .millesimes-tete { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 20px 64px; align-items: end; }

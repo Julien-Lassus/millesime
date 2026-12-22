@@ -26,7 +26,12 @@ from millesime.settings import Settings
 logger = logging.getLogger("millesime.etl")
 
 # Provenance des données selon l'issue de l'appel à l'API Open-Meteo
-SOURCES = {"ok": "api", "failed": "copie_de_secours", "pending": "mise_a_jour_en_cours"}
+SOURCES = {
+    "ok": "api",
+    "failed": "copie_de_secours",  # l'API n'a pas répondu
+    "skipped": "copie_du_depot",  # option --skip-fetch : l'API n'a pas été appelée
+    "pending": "mise_a_jour_en_cours",
+}
 
 
 def _atomic_write(path: Path, write) -> None:

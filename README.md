@@ -11,6 +11,11 @@ Université Paris 1 Panthéon-Sorbonne (2026), par Julien Lassus et Hajar Sriri.
 
 ![Page d'accueil de Millésime](docs/img/accueil.png)
 
+**Nouveau : six siècles de vendanges.** Une grappe de 663 grains, un par vendange de Beaune depuis
+1354, s'égrène au défilement et devient un graphique (page `/vendanges`).
+
+![La grappe s'égrène : chaque grain est une vendange de Beaune](docs/img/vendanges.png)
+
 ---
 
 ## Sommaire
@@ -76,7 +81,7 @@ Sous **Windows**, lancez ces commandes dans **Git Bash** (installé avec
 | `./deploy.sh --port 8080` | choisit le port |
 | `./deploy.sh --local` | force le mode sans Docker |
 | `./deploy.sh --public` | rend l'application accessible depuis le réseau local |
-| `./deploy.sh --skip-fetch` | démarre sans appeler l'API (copie de secours uniquement) |
+| `./deploy.sh --skip-fetch` | démarre sans appeler l'API (données du dépôt uniquement) |
 | `./deploy.sh --rebuild` | reconstruit l'image sans cache |
 | `./deploy.sh --logs` | affiche les journaux |
 | `./deploy.sh --stop` | arrête l'application |
@@ -120,8 +125,9 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 | Page | Contenu |
 |---|---|
-| `/` | le millésime de l'année : **carte animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
-| `/appellation/{id}` | une appellation : portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
+| `/` | le millésime de l'année en une phrase, sur un vin animé : sa surface suit la chaleur depuis 1950, chaque goutte est une saison. Puis le **classement** (filtre par région, tri), la **carte en relief** (« le vignoble en relief ») et la tapisserie climatique (21 appellations × saisons depuis 1950) |
+| `/vendanges` | **six siècles de vendanges à Beaune** (1354-2018), racontés au défilement : la tendance, les années précoces, la rupture de 1988, le lien avec la température, l'estimation de la dernière saison. La série s'écoute aussi, en 50 secondes |
+| `/appellation/{id}` | une appellation : étiquette du millésime, score en cascade (points gagnés ou perdus par facteur), navigation d'une année à l'autre, portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée, et le **cep** : toutes les saisons depuis 1950 comme les cernes d'un tronc, avec une affiche à télécharger |
 | `/cave` | « Ma cave en primeur » : répartir un budget fictif, avec export CSV (sélection gardée dans le navigateur) |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
 | `/docs` | documentation interactive de l'API (générée par FastAPI) |
@@ -145,6 +151,19 @@ La carte 3D :
 |---|---|
 | ![Fiche de Pauillac](docs/img/fiche.png) | ![Ma cave en primeur](docs/img/cave.png) |
 
+| Six siècles de vendanges | Le cep d'une appellation |
+|---|---|
+| ![Les dates de vendange de Beaune, de 1354 à 2026](docs/img/six-siecles.png) | ![Les 77 saisons de Pauillac](docs/img/cep.png) |
+
+La page **Six siècles** se lit au défilement : un grain est une année, pourpre si la vendange a été
+précoce, vert si elle a été tardive, et la surface du vin suit la tendance. Sans JavaScript, le récit
+reste lisible en texte ; si le système demande de réduire les animations, les étapes s'affichent sans
+mouvement. Un tableau par siècle donne les mêmes chiffres. Le son ne démarre qu'au clic.
+
+Le **cep** se lit du cœur (1950) à l'écorce (dernière saison), et chaque cerne dans le sens des
+aiguilles d'une montre, du 1er avril au 30 septembre. La couleur donne l'écart de la température
+maximale à la normale 1991-2020, lissé sur 15 jours. Un clic sur un cerne propose la fiche de l'année.
+
 API JSON :
 
 | Route | Réponse |
@@ -155,6 +174,8 @@ API JSON :
 | `GET /api/appellations/{id}` | historique : chaleur de chaque saison depuis 1950 |
 | `GET /api/appellations/{id}/saisons/{annee}` | fiche d'une saison : indicateurs, score détaillé, voisins |
 | `GET /api/appellations/{id}/chaleur?annees=2026&annees=2003` | chaleur cumulée jour par jour |
+| `GET /api/appellations/{id}/cernes` | écarts quotidiens à la normale, de 1950 à aujourd'hui (le cep) |
+| `GET /api/vendanges` | dates de vendange de Beaune depuis 1354, modèle et estimations |
 | `GET /api/indicateurs.csv` | toutes les données en CSV |
 
 ```bash
@@ -192,18 +213,23 @@ millesime/
 │   ├── lib.sh                   fonctions Bash communes (journaux, détection de l'OS, dates)
 │   ├── data_getter.sh           récupération des saisons via curl (--latest, --backfill)
 │   ├── geocode_appellations.sh  coordonnées des communes via geo.api.gouv.fr
+│   ├── vendanges_beaune.sh      dates de vendange de Beaune (usage ponctuel)
 │   ├── install_local.sh         venv + dépendances (mode sans Docker)
 │   ├── run_local.sh             lancement sans Docker
 │   └── build_report.sh          génération du rapport PDF
 ├── config/
 │   ├── appellations.csv         21 appellations géocodées
 │   ├── appellations_portraits.csv cépages, sols, surfaces (source : Wikipédia)
-│   └── millesimes_reference.csv notes de référence (Berry Bros. & Rudd), pour la validation
+│   ├── millesimes_reference.csv notes de référence (Berry Bros. & Rudd), pour la validation
+│   └── vendanges_beaune.csv     663 dates de vendange, 1354-2018 (Labbé et al., 2019)
 ├── src/millesime/
 │   ├── settings.py              configuration par variables d'environnement
-│   ├── etl/                     extract.py, transform.py, pipeline.py
-│   ├── analytics/               score.py, analogues.py, backtest.py
-│   └── web/                     app.py, routes_api.py, routes_pages.py, templates/, static/
+│   ├── etl/                     extract.py, transform.py, pipeline.py, vendanges.py
+│   ├── analytics/               score.py, analogues.py, backtest.py, vendanges.py
+│   └── web/                     app.py, routes_api.py, routes_pages.py, data.py, templates/
+│       └── static/              css/ (socle + une feuille par page), js/ (vin.js : vin animé
+│                                en WebGL ; vendanges.js : la grappe ; cep.js, carte.js…),
+│                                img/, vendor/
 ├── data/snapshot/daily.csv.gz   copie de secours (versionnée)
 ├── tests/                       tests pytest (aucun appel réseau)
 ├── docs/rapport/, docs/img/     rapport (Markdown → PDF) et captures d'écran
@@ -222,6 +248,8 @@ Choix techniques :
 - **MapLibre GL 5.x** plutôt que la 6.x : la 6 n'est distribuée qu'en modules ES avec un worker
   séparé, plus fragile à servir sans outil de build. Les rosaces sont en SVG au-dessus de la
   carte : elles restent nettes, accessibles au clavier et s'écartent quand les vignobles se touchent.
+- **La grappe et le cep sont écrits en JavaScript natif** (Canvas 2D, Web Audio), sans bibliothèque
+  ni étape de build : rien de plus à installer pour déployer.
 - **Le Bash récupère, le Python calcule** : `data_getter.sh` ne fait que des appels `curl` et
   écrit des fichiers bruts ; tout le calcul est en Python et testé.
 
@@ -231,6 +259,7 @@ Choix techniques :
 |---|---|---|---|
 | [Open-Meteo Historical API](https://open-meteo.com/en/docs/historical-weather-api) | températures, pluie, évapotranspiration quotidiennes | HTTPS, sans clé | CC BY 4.0 |
 | [geo.api.gouv.fr](https://geo.api.gouv.fr/) | coordonnées des communes | HTTPS, sans clé | Licence Ouverte |
+| [Labbé et al. (2019)](https://doi.org/10.5194/cp-15-1485-2019), *Climate of the Past* | premier jour des vendanges à Beaune, 1354-2018 | supplément de l'article, versionné dans `config/` | CC BY 4.0 |
 | [Berry Bros. & Rudd](https://www.bbr.com/vintage-chart) | notes des millésimes (validation uniquement) | page publique, consultée le 17/12/2026 | citation |
 | [Wikipédia](https://fr.wikipedia.org/) | portraits des appellations (source liée sur chaque fiche) | consulté le 17/12/2026 | CC BY-SA 4.0 |
 | [OpenFreeMap](https://openfreemap.org/) | fond de la carte 3D (tuiles vectorielles OpenMapTiles) | HTTPS, sans clé | données © contributeurs OpenStreetMap (ODbL) |
@@ -245,6 +274,11 @@ Choix techniques :
   fois, sur plusieurs jours (`data_getter.sh --backfill`, avec reprise automatique), puis figé
   dans **`data/snapshot/daily.csv.gz`**, versionné dans le dépôt.
 - Au démarrage, l'application ne rafraîchit que la dernière saison : 21 requêtes.
+- **Dates de vendange de Beaune** : 663 années sur 665 (1460 et 1571 manquent). Le supplément de
+  l'article donne la température que les auteurs déduisent de chaque date (leur équation 5) ;
+  `scripts/vendanges_beaune.sh` inverse cette formule et retrouve les dates, au jour près. Le fichier
+  (6 Ko) est dans le dépôt : `deploy.sh` ne télécharge rien de plus. Les auteurs ont décalé de
+  7 jours les dates d'avant 1718, pour les rendre comparables aux suivantes.
 
 ## 8. Méthode
 
@@ -263,6 +297,12 @@ Détail complet sur la page `/methode` de l'application.
 - **Validation** : le score est comparé aux notes des millésimes de Berry Bros. & Rudd
   (rouges de Bordeaux et de Bourgogne, 1991-2024), avec la commande
   `python -m millesime.analytics.backtest`. Les résultats sont sur la page Méthode.
+- **Date de vendange à Beaune** : la série s'arrête en 2018. Ensuite, la date est estimée par une
+  régression linéaire sur la température moyenne d'avril à juillet à Meursault, à 7 km (69 années
+  communes, r = −0,90) : un degré de plus avance la vendange de 9 jours. Erreur moyenne : 4,0 jours,
+  chaque année étant prédite sans avoir servi au calcul. Pour 2026 : **16 août**, entre le 7 et le
+  25 août à 90 %. C'est une extrapolation : ce printemps (19,4 °C) dépasse tous ceux que le modèle a
+  vus (18,3 °C au plus). Cette date n'entre pas dans le score.
 
 ## 9. Réseau et permissions
 
@@ -296,7 +336,7 @@ Détail complet sur la page `/methode` de l'application.
 | Job | Vérification |
 |---|---|
 | Qualité | `ruff` (lint + format), `pytest`, ShellCheck |
-| Déploiement Docker | `./deploy.sh` sur Ubuntu, puis `/health`, la page d'accueil et l'API |
+| Déploiement Docker | `./deploy.sh` sur Ubuntu, puis `/health`, l'accueil, `/vendanges` et l'API |
 | Mode local | `./deploy.sh --local` sur **Ubuntu, macOS et Windows (Git Bash)** |
 
 ## 11. Développement
@@ -318,6 +358,7 @@ bash scripts/data_getter.sh --latest              # dernière saison
 bash scripts/data_getter.sh --backfill 1950 2026  # historique (reprise automatique)
 uv run python -m millesime.etl --update-snapshot  # fige la copie de secours
 uv run python -m millesime.analytics.backtest     # validation du score
+bash scripts/vendanges_beaune.sh                  # régénère les dates de vendange de Beaune
 ```
 
 Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit-project
@@ -328,7 +369,9 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 - **Branches** : `main` (production, protégée : passage obligatoire par une pull request),
   `develop` (intégration) et une branche `feature/*` ou `fix/*` par incrément. Chaque
   incrément est fusionné dans `develop` par pull request, avec la CI au vert ; `develop` est
-  fusionnée dans `main` à chaque version.
+  fusionnée dans `main` à chaque version. Les branches fusionnées sont ensuite supprimées :
+  leur travail reste lisible dans les
+  [pull requests fusionnées](https://github.com/Julien-Lassus/millesime/pulls?q=is%3Apr+is%3Amerged).
 - **Persona** : Claire, acheteuse dans un réseau de cavistes, qui répartit son budget de
   primeurs en avril.
 - **User stories** (MVP) :
@@ -339,7 +382,7 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
   - US3 : je veux les indicateurs de la saison comparés à la normale, afin de comprendre le
     verdict ;
   - US4 : je veux voir l'évolution du climat de l'appellation depuis 1950, afin d'anticiper le
-    risque à long terme ;
+    risque à long terme (historique, cep, six siècles de vendanges) ;
   - US6 : je veux répartir un budget fictif et voir sa concentration, afin de préparer ma campagne ;
   - US5 : en tant qu'analyste, je veux une API documentée, afin d'intégrer les données à mes
     outils.
@@ -353,7 +396,7 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 | « Docker est installé mais pas démarré » | ouvrir Docker Desktop, attendre qu'il soit prêt, relancer |
 | `docker: command not found` juste après l'installation | ouvrir un nouveau terminal (ou laisser `deploy.sh` le trouver dans `~/.docker/bin`) |
 | Port 8000 occupé | `deploy.sh` prend le suivant automatiquement, ou `--port 8080` |
-| Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu, ou `--skip-fetch` a été utilisé ; l'application fonctionne avec les données du dépôt |
+| Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu ; l'application fonctionne avec les données du dépôt |
 | `data_getter.sh` s'arrête sur « quota atteint » | quota journalier d'Open-Meteo atteint : relancer le lendemain, il reprend où il s'est arrêté |
 | Python trop ancien (mode local) | installer Python 3.12+, ou utiliser Docker |
 
@@ -365,6 +408,11 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 - Communes : [geo.api.gouv.fr](https://geo.api.gouv.fr/) (Etalab), Licence Ouverte.
 - Contours des régions : IGN Admin Express via
   [france-geojson](https://github.com/gregoiredavid/france-geojson), Licence Ouverte.
+- Dates de vendange de Beaune : Labbé T., Pfister C., Brönnimann S., Rousseau D., Franke J. &
+  Bois B. (2019), *The longest homogeneous series of grape harvest dates, Beaune 1354–2018, and its
+  significance for the understanding of past and present climate*, Climate of the Past, 15,
+  1485-1501, <https://doi.org/10.5194/cp-15-1485-2019>, licence CC BY 4.0. Dates recalculées à
+  partir du supplément.
 - Notes des millésimes : [Berry Bros. & Rudd, Vintage chart](https://www.bbr.com/vintage-chart),
   utilisées uniquement pour valider le score.
 - Indice de Huglin : Huglin P. (1978), *Nouveau mode d'évaluation des possibilités

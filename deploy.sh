@@ -142,6 +142,11 @@ stop_local() {
         local pid; pid="$(cat "$PID_FILE")"
         if kill -0 "$pid" 2>/dev/null; then
             kill "$pid" 2>/dev/null || true
+            # Le port n'est libre qu'une fois le processus terminé : on l'attend (5 s au plus)
+            local tries=0
+            while kill -0 "$pid" 2>/dev/null && (( tries < 25 )); do
+                sleep 0.2; tries=$(( tries + 1 ))
+            done
             log_ok "Application locale arrêtée (PID $pid)"
         fi
         rm -f "$PID_FILE"
@@ -240,7 +245,8 @@ log_ok "${C_BOLD}Millésime est en ligne : $URL${C_RESET}"
 log_info "API documentée : $URL/docs"
 case "$SOURCE" in
     mise_a_jour_en_cours) log_info "Mise à jour de la dernière saison en arrière-plan (1 à 2 min) : la page se met à jour seule au rechargement" ;;
-    copie_de_secours)     log_warn "Données : copie de secours du dépôt (mise à jour depuis l'API désactivée)" ;;
+    copie_du_depot)       log_info "Données : copie du dépôt (option --skip-fetch, l'API n'est pas appelée)" ;;
+    copie_de_secours)     log_warn "Données : copie de secours du dépôt (l'API n'a pas répondu)" ;;
 esac
 (( PUBLIC )) && log_warn "Mode --public : l'application est accessible depuis le réseau local sur le port $PORT"
 log_info "Arrêter : ./deploy.sh --stop    Journaux : ./deploy.sh --logs"

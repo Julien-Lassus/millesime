@@ -76,6 +76,28 @@ def chaleur(
         raise _not_found(exc) from exc
 
 
+@router.get("/appellations/{app_id}/cernes", summary="Écart de température, jour par jour")
+def cernes(request: Request, app_id: str) -> dict:
+    """183 écarts à la normale par saison, en dixièmes de degré (moyenne glissante sur 15 jours)."""
+    store = _store(request)
+    try:
+        return store.rings(app_id)
+    except NotFoundError as exc:
+        raise _not_found(exc) from exc
+
+
+@router.get("/vendanges", summary="Dates de vendange à Beaune depuis 1354")
+def vendanges(request: Request) -> dict:
+    """Premier jour des vendanges (jour de l'année), modèle et estimations après 2018.
+
+    Source : Labbé et al. (2019), Climate of the Past, CC BY 4.0.
+    """
+    harvests = _store(request).harvests
+    if harvests is None:
+        raise HTTPException(status_code=404, detail="Dates de vendange indisponibles")
+    return harvests
+
+
 @router.get("/indicateurs.csv", summary="Télécharger tous les indicateurs (CSV)")
 def indicateurs_csv(request: Request) -> StreamingResponse:
     buffer = io.StringIO()

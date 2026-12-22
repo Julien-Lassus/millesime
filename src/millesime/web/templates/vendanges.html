@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Six siècles de vendanges à Beaune{% endblock %}
+{% block body_class %}page-vendanges{% endblock %}
+
+{% block head_extra %}
+  <link rel="stylesheet" href="/static/css/vendanges.css?v={{ empreinte }}">
+{% endblock %}
+{% block scripts_extra %}
+  <script src="/static/js/vendanges.js?v={{ empreinte }}" defer></script>
+{% endblock %}
+
+{% block content %}
+<section class="recit" data-recit aria-label="Six siècles de vendanges à Beaune">
+  <div class="recit-scene">
+    <div class="vin" data-vin data-niveau="0.085" aria-hidden="true"></div>
+    <canvas data-grains aria-hidden="true"></canvas>
+
+    <ol class="recit-etapes">
+      <li data-etape="grappe">
+        <h1>Six siècles de vendanges</h1>
+        <p>
+          Depuis {{ v.annees[0] }}, on sait quel jour Beaune a commencé ses vendanges. Dans cette grappe, chaque
+          grain est une année, de la plus ancienne en haut à {{ v.annees[1] }}, à la pointe.
+        </p>
+        <ul class="recit-cles">
+          <li><span class="cle cle-tot"></span><div>Pourpre : <span>vendange </span>précoce<span>, après une saison chaude</span></div></li>
+          <li><span class="cle cle-tard"></span><div>Vert : <span>vendange </span>tardive<span>, après une saison fraîche</span></div></li>
+        </ul>
+        <p class="recit-actions">
+          <a class="button" href="#musique">Écouter six siècles</a>
+          <a class="button button-quiet" href="#chiffres">Lire les chiffres</a>
+        </p>
+      </li>
+      <li data-etape="frise">
+        <h2>Un grain par année</h2>
+        <p>
+          Les {{ v.n }} grains se rangent de {{ v.annees[0] }} à {{ v.annees[1] }}. Plus un grain est haut, plus la
+          vendange a commencé tôt.
+        </p>
+      </li>
+      <li data-etape="tendance">
+        <h2>Longtemps, le {{ v.moyenne_avant | jour_mois }}</h2>
+        <p>
+          La surface du vin suit la tendance. De {{ v.annees[0] }} à {{ v.rupture - 1 }}, les vendanges commencent en
+          moyenne le {{ v.moyenne_avant | jour_mois }}. Les années s'écartent beaucoup, la surface à peine.
+        </p>
+      </li>
+      <li data-etape="precoces">
+        <h2>L'exception devient courante</h2>
+        <p>
+          {{ v.n_precoces }} vendanges ont commencé avant le {{ (v.seuil_precoce + 1) | jour_mois }}.
+          Il a fallu {{ v.n_annees_anciennes }} ans pour en compter {{ v.n_precoces_anciennes }}. Les
+          {{ v.n_precoces_recentes }} autres tiennent en {{ v.n_annees_recentes }} ans, de 2003 à {{ v.annees[1] }}.
+        </p>
+      </li>
+      <li data-etape="rupture">
+        <h2>Depuis {{ v.rupture }}, {{ v.avance }}&nbsp;jours plus tôt</h2>
+        <p>
+          La moyenne passe au {{ v.moyenne_apres | jour_mois }}. En trente ans, le vin est monté plus haut
+          qu'en six siècles.
+        </p>
+      </li>
+      <li data-etape="degres">
+        <h2>Un degré de plus, {{ (modele.pente | abs) | num }}&nbsp;jours de moins</h2>
+        <p>
+          Les années {{ modele.annees[0] }}-{{ modele.annees[1] }}, selon la température moyenne d'avril à juillet à
+          Meursault, à 7 km de Beaune. Cette droite se trompe de {{ modele.erreur_moyenne | num }}&nbsp;jours en moyenne.
+        </p>
+      </li>
+      {% if derniere %}
+      <li data-etape="estimation">
+        <h2>En {{ derniere.annee }}, vers le {{ derniere.jour | jour_mois(derniere.annee) | replace(' ', '&nbsp;' | safe) }}</h2>
+        <p>
+          C'est l'estimation du modèle, entre le {{ derniere.bas | jour_mois(derniere.annee) }} et le
+          {{ derniere.haut | jour_mois(derniere.annee) }} neuf fois sur dix.
+          {% if v.n_plus_precoces == 0 %}Ce serait plus tôt que les {{ v.n }} dates de la série.
+          {% else %}Seules {{ v.n_plus_precoces }} dates de la série sont aussi précoces.{% endif %}
+          {% if derniere.hors_domaine %}Prudence : avec {{ derniere.temperature | num(1) }} °C, la saison sort de ce que
+          le modèle a appris.{% endif %}
+        </p>
+      </li>
+      {% endif %}
+      <li data-etape="musique" id="musique">
+        <h2>Écoutez six siècles</h2>
+        <p>
+          Un verre chante pour chaque année. Plus la vendange est précoce, plus la note est aiguë.
+          Comptez 50 secondes, et restez jusqu'à la fin.{% if derniere %} Les anneaux, après {{ v.annees[1] }}, sont des estimations.{% endif %}
+        </p>
+        <p class="recit-actions">
+          <button type="button" class="button" data-musique aria-pressed="false">Lancer la musique</button>
+          <a class="button button-quiet" href="/">Voir le classement {{ latest_year }}</a>
+        </p>
+      </li>
+    </ol>
+    <p class="recit-invite" aria-hidden="true">Faites défiler pour égrener la grappe.</p>
+  </div>
+</section>
+
+<section id="chiffres" class="chiffres" aria-labelledby="titre-chiffres">
+  <div class="section-head">
+    <h2 id="titre-chiffres">Siècle par siècle</h2>
+    <p>Le premier jour des vendanges à Beaune : la moyenne, l'année la plus précoce et l'année la plus tardive.</p>
+  </div>
+  <div class="chiffres-defile" role="group" tabindex="0" aria-labelledby="titre-chiffres">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th scope="col">Siècle</th>
+          <th scope="col">Années</th>
+          <th scope="col">Date moyenne</th>
+          <th scope="col">La plus précoce</th>
+          <th scope="col">La plus tardive</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in siecles %}
+        <tr>
+          <th scope="row">{{ s.nom[:-1] }}<sup>e</sup></th>
+          <td>{{ s.annees[0] }} à {{ s.annees[1] }}</td>
+          <td><strong>{{ s.moyenne | jour_mois }}</strong></td>
+          <td>{{ s.plus_tot[1] | jour_mois(s.plus_tot[0]) }} {{ s.plus_tot[0] }}</td>
+          <td>{{ s.plus_tard[1] | jour_mois(s.plus_tard[0]) }} {{ s.plus_tard[0] }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="provenance">
+    <div>
+      <h3>D'où viennent les dates</h3>
+      <p>
+        Des archives de Beaune, dépouillées par des historiens et des climatologues : Labbé et al.,
+        <a href="https://doi.org/10.5194/cp-15-1485-2019"><cite>The longest homogeneous series of grape harvest dates</cite></a>,
+        Climate of the Past, 2019, licence <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.
+        Les auteurs ont ajouté 7 jours aux dates d'avant 1718, quand on vendangeait plus tôt par habitude, et
+        complété une partie des lacunes avec d'autres villes. Deux années manquent : 1460 et 1571.
+      </p>
+    </div>
+    <div>
+      <h3>Comment {{ v.annees[1] + 1 }}-{{ latest_year }} est estimé</h3>
+      <p>
+        La série publiée s'arrête en {{ v.annees[1] }}. Pour la suite, une régression linéaire relie la date à la
+        température d'avril à juillet, apprise sur {{ modele.n }} années (corrélation {{ modele.correlation | num(2) }}).
+        L'erreur de {{ modele.erreur_moyenne | num(1) }} jours est mesurée sur des années que le modèle n'a pas vues.
+        Le choix du vigneron, la pluie ou une maladie peuvent déplacer la vraie date.
+      </p>
+    </div>
+  </div>
+  <p class="table-link"><a href="/api/vendanges">Toutes les dates et le modèle (JSON)</a></p>
+</section>
+<script type="application/json" id="data-vendanges">{{ vendanges | tojson }}</script>
+{% endblock %}
