@@ -253,8 +253,9 @@ input[type="range"] { accent-color: var(--wine); }
 @media (max-width: 640px) {
   html { scroll-padding-top: 124px; }
   .masthead { flex-wrap: wrap; justify-content: flex-start; }
-  .masthead nav { flex-wrap: wrap; margin-inline: -10px; }
-  .masthead nav a { padding: 8px 10px; font-size: var(--fs-small); }
+  /* Une seule ligne ; sur un écran très étroit, le menu défile de côté */
+  .masthead nav { max-width: calc(100% + 16px); margin-inline: -8px; gap: 0; overflow-x: auto; scrollbar-width: none; }
+  .masthead nav a { flex: none; padding: 8px clamp(6px, 2.3vw, 12px); font-size: var(--fs-small); }
   .ouverture--haute { margin-top: -112px; padding-top: 136px; }
   .data-table { font-size: var(--fs-small); }
   .data-table .num { padding-right: 10px; }

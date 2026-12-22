@@ -27,6 +27,7 @@
     <li><a href="#score">Le score sur 100</a></li>
     <li><a href="#validation">Le score face aux millésimes connus</a></li>
     <li><a href="#voisins">Les millésimes voisins</a></li>
+    {% if vendanges %}<li><a href="#vendanges">Six siècles de vendanges</a></li>{% endif %}
     <li><a href="#limites">Les limites</a></li>
     <li><a href="#libre">Les données en libre accès</a></li>
   </ol>
@@ -158,6 +159,35 @@
     (distance euclidienne). L'acheteur sait comment ces millésimes ont tourné : c'est un point
     de repère concret.
   </p>
+
+  {% if vendanges %}
+  {% set derniere = vendanges.estimations[-1] %}
+  <h2 id="vendanges">Six siècles de vendanges</h2>
+  <p>
+    La page <a href="/vendanges">Six siècles</a> s'appuie sur les dates de vendange de Beaune
+    de 1354 à 2018, réunies par
+    <a href="https://doi.org/10.5194/cp-15-1485-2019">Labbé et al. (2019)</a> à partir des
+    archives de la ville et publiées sous licence
+    <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Il manque deux années,
+    1460 et 1571.
+  </p>
+  <p>
+    La série s'arrête en 2018. Pour les années suivantes, la date est estimée par une régression
+    linéaire sur la température moyenne d'avril à juillet à Meursault, à 7 km de Beaune. Sur les
+    {{ vendanges.modele.n }} années communes, un degré de plus avance la vendange de
+    {{ (vendanges.modele.pente | abs) | num }} jours ; l'erreur moyenne est de
+    {{ vendanges.modele.erreur_moyenne | num }} jours, chaque année étant prédite sans avoir
+    servi au calcul.
+  </p>
+  {% if derniere.hors_domaine %}
+  <p>
+    L'estimation {{ derniere.annee }}, le {{ derniere.jour | jour_mois(derniere.annee) }}, est à lire avec
+    prudence : ce printemps a été plus chaud que tous ceux qui ont servi au calcul. L'intervalle
+    à 90 % va du {{ derniere.bas | jour_mois(derniere.annee) }} au {{ derniere.haut | jour_mois(derniere.annee) }}. Cette date
+    n'entre pas dans le score sur 100.
+  </p>
+  {% endif %}
+  {% endif %}
 
   <h2 id="limites">Les limites</h2>
   <ul>

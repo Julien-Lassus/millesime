@@ -59,7 +59,7 @@ refresh_from_api() {
 
 log_step "Calcul des indicateurs (copie de secours)"
 if [[ "$SKIP_FETCH" == "1" ]]; then
-    python -m millesime.etl --fetch-status failed
+    python -m millesime.etl --fetch-status skipped
 else
     python -m millesime.etl --fetch-status pending
     # La mise à jour depuis l'API tourne en arrière-plan : le serveur démarre tout de suite

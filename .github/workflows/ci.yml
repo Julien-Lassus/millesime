@@ -36,6 +36,7 @@ jobs:
           curl -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/ | grep -q "Le classement"
           curl -fsS http://127.0.0.1:8000/api/millesimes/2026 > /dev/null
+          curl -fsS http://127.0.0.1:8000/vendanges | grep -q "Six siècles"
       - name: Journaux du conteneur
         if: always()
         run: docker logs millesime || true
@@ -63,7 +64,9 @@ jobs:
       - name: Déploiement en mode local
         run: ./deploy.sh --local --no-browser --skip-fetch
       - name: L'application répond
-        run: curl -fsS http://127.0.0.1:8000/health
+        run: |
+          curl -fsS http://127.0.0.1:8000/health
+          curl -fsS http://127.0.0.1:8000/vendanges | grep -q "Six siècles"
       - name: Journaux
         if: always()
         run: cat logs/millesime.log || true

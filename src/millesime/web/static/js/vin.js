@@ -16,7 +16,11 @@
      --mot-y       centre du mot depuis le haut (par défaut : calé sur la surface)
      --mot-taille  taille de police (px, vw, clamp()… mais pas de %)
    Couleurs : --vin-clair, --vin, --vin-fond, --vin-ecume, --sur-vin, --ink, --wine (gouttes).
-   Événement reçu : « vin:niveau », detail: {niveau: 0..1}.
+   Événements reçus :
+     « vin:niveau », detail: {niveau: 0..1}
+     « vin:profil », detail: {hauteur: f}   une page pilote la surface : f(0..1, de gauche à droite)
+                                            rend la hauteur du vin, de 0 à 1, relue à chaque trame
+     « vin:onde »,   detail: {x, force, largeur}   impulsion en x px (force en px par trame)
    Posé par le script : data-vin-rendu (« webgl » ou « svg »).
 
    Échelle, la même sur toutes les pages et linéaire : hauteur = 40 % + 8 % par écart-type.
@@ -209,6 +213,7 @@ void main(){
 
     // Niveau (mode sans série) : ressort amorti
     let niveau = 0.4, cible = 0.4, vNiveau = 0, plat = false;
+    let externe = null;                    // surface pilotée par la page (« vin:profil »)
     // Ondes : équation des ondes amortie sur une grille grossière
     let M = 64, onde = new Float32Array(M), vOnde = new Float32Array(M);
     // Horloge
@@ -312,8 +317,8 @@ void main(){
       const p = duree ? entree / duree : 1, calmeRides = Math.min(1, h / 700);
       for (let j = 0; j < N; j++) {
         const part = j / (N - 1), x = part * w;
-        let y = plat ? niveau : base[j];
-        if (p < 1) {
+        let y = externe ? externe(part) : plat ? niveau : base[j];
+        if (p < 1 && !externe) {
           if (longue) {       // le vin monte à plat, puis prend la forme de gauche à droite
             const fond = -0.04 + 0.2 * amorti(p / 0.42);
             const q = borne((p - 0.16 - part * 0.4) / 0.44, 0, 1);
@@ -720,6 +725,8 @@ void main(){
       if (Math.abs(ecart) > 0.004) for (let i = 0; i < M; i++) vOnde[i] += elan * Math.cos((Math.PI * i) / (M - 1));
     }
     el.addEventListener("vin:niveau", (e) => viser(e.detail && e.detail.niveau));
+    el.addEventListener("vin:profil", (e) => { externe = (e.detail && e.detail.hauteur) || null; if (!anim) figer(); });
+    el.addEventListener("vin:onde", (e) => { if (anim) pousser(e.detail.x, e.detail.force, e.detail.largeur || 34); });
 
     new MutationObserver((l) => {
       if (plat && l.every((m) => m.attributeName === "data-niveau")) { viser(el.dataset.niveau); return; }
