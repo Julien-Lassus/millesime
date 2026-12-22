@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import hashlib
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException, Request
@@ -75,6 +75,12 @@ def mois_nom(numero: int) -> str:
     return MOIS[numero - 1]
 
 
+def jour_mois(jour: int, annee: int = 2001) -> str:
+    """Jour de l'année en toutes lettres : 271 -> « 28 septembre » (année non bissextile)."""
+    d = date(annee, 1, 1) + timedelta(days=jour - 1)
+    return f"{'1er' if d.day == 1 else d.day} {MOIS[d.month - 1]}"
+
+
 def ecart_texte(z: float | None) -> str:
     if z is None:
         return "non disponible"
@@ -97,6 +103,7 @@ templates.env.filters.update(
     ecart=ecart_texte,
     jour=day_class,
     mois=mois_nom,
+    jour_mois=jour_mois,
 )
 
 
@@ -176,6 +183,35 @@ def vin_national(tapisserie: dict) -> dict:
     return {"annees": tapisserie["annees"], "serie": serie}
 
 
+SIECLES = ["XIVe", "XVe", "XVIe", "XVIIe", "XVIIIe", "XIXe", "XXe", "XXIe"]
+
+
+def par_siecle(harvests: dict) -> list[dict]:
+    """La série de Beaune résumée par siècle : l'équivalent en tableau de la page animée."""
+    lignes = []
+    for k, nom in enumerate(SIECLES):
+        debut = 1301 + 100 * k
+        points = [
+            (a, j)
+            for a, j in zip(harvests["annees"], harvests["jours"], strict=True)
+            if debut <= a < debut + 100
+        ]
+        if not points:
+            continue
+        tot, tard = min(points, key=lambda p: p[1]), max(points, key=lambda p: p[1])
+        lignes.append(
+            {
+                "nom": nom,
+                "annees": (points[0][0], points[-1][0]),
+                "n": len(points),
+                "moyenne": round(sum(j for _, j in points) / len(points)),
+                "plus_tot": tot,
+                "plus_tard": tard,
+            }
+        )
+    return lignes
+
+
 def _store(request: Request) -> DataStore:
     return request.app.state.store
 
@@ -200,8 +236,28 @@ def accueil(request: Request) -> HTMLResponse:
         classement=store.ranking(annee),
         tapisserie=tapisserie,
         vin=vin_national(tapisserie),
+        vendanges=store.harvests,
     )
     return templates.TemplateResponse(request, "index.html", ctx)
+
+
+@router.get("/vendanges", response_class=HTMLResponse)
+def vendanges(request: Request) -> HTMLResponse:
+    harvests = _store(request).harvests
+    if harvests is None:
+        raise HTTPException(
+            status_code=404, detail="Les dates de vendange de Beaune sont indisponibles."
+        )
+    estimations = harvests["estimations"]
+    ctx = _context(
+        request,
+        vendanges=harvests,
+        v=harvests["resume"],
+        modele=harvests["modele"],
+        derniere=estimations[-1] if estimations else None,
+        siecles=par_siecle(harvests),
+    )
+    return templates.TemplateResponse(request, "vendanges.html", ctx)
 
 
 @router.get("/appellation/{app_id}", response_class=HTMLResponse)
@@ -250,6 +306,7 @@ def methode(request: Request) -> HTMLResponse:
         params=PARAMS,
         verdicts=VERDICTS,
         validation=_store(request).validation(),
+        vendanges=_store(request).harvests,
         vin=vin_national(_store(request).tapestry()),
     )
     return templates.TemplateResponse(request, "methode.html", ctx)

@@ -1,0 +1,103 @@
+/* Six siècles de vendanges : le récit de la page /vendanges et la grappe de l'accueil */
+
+/* Les grains devenus points : cinq classes, de la vendange la plus tardive à la plus précoce.
+   --grain-* sur le papier, --immerge-* dans le vin. */
+.recit-scene, .grappe-cadre {
+  --bois: #7a5a45;
+  --grain-0: #47722a; --grain-1: #86a644; --grain-2: #9d8d96; --grain-3: #c56590; --grain-4: #7a1442;
+  --immerge-0: #cbe58f; --immerge-1: #b3cd80; --immerge-2: #d9c5cd; --immerge-3: #f3bcd0; --immerge-4: #ffffff;
+}
+@media (prefers-color-scheme: dark) {
+  .recit-scene, .grappe-cadre {
+    --bois: #8f6d56;
+    --grain-0: #a8d05c; --grain-1: #7c9a48; --grain-2: #94858e; --grain-3: #bf5f8c; --grain-4: #ff9cc6;
+  }
+}
+
+/* --- Le récit ------------------------------------------------------------------------- */
+main > section.recit { padding: 0; margin-top: -76px; }
+.recit-scene { position: relative; isolation: isolate; padding: 108px var(--bord) 64px; }
+.recit canvas[data-grains] { display: none; }
+.recit .vin { display: none; }
+.recit-etapes { list-style: none; margin: 0; padding: 0; display: grid; gap: 48px; }
+.recit-etapes > li { max-width: 36rem; }
+.recit h1, .recit h2 {
+  font-family: var(--font-display); font-weight: 500; font-variation-settings: "opsz" 96;
+  letter-spacing: -0.03em; line-height: 1; text-wrap: balance; margin: 0 0 0.35em;
+}
+.recit h1 { font-size: clamp(2.8rem, min(6.4vw, 13svh), 6.25rem); }
+.recit h2 { font-size: clamp(2rem, min(4.2vw, 8svh), 3.75rem); }
+.recit p { max-width: 54ch; text-wrap: pretty; }
+.recit-cles { list-style: none; margin: 18px 0 0; padding: 0; font-size: var(--fs-ui); color: var(--ink-2); }
+.recit-cles li { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+.cle { flex: none; width: 16px; height: 16px; border-radius: 50%; }
+.cle-tot { background: radial-gradient(circle at 35% 30%, #c77ba0, #5a1238 60%, #2a0616); }
+.cle-tard { background: radial-gradient(circle at 35% 30%, #e3f0a8, #7fa437 60%, #3f6114); }
+.recit-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; }
+.recit-actions .button-quiet:not(:hover) { background: var(--paper); }
+.recit-invite { display: none; }
+
+/* Animé : une scène fixe, les étapes se succèdent au même endroit */
+.recit.est-anime { height: calc(var(--n) * 92svh); }
+.est-anime .recit-scene { position: sticky; top: 0; height: 100svh; min-height: 520px; padding: 0; overflow: hidden; }
+.est-anime .vin { display: block; }
+.est-anime canvas[data-grains] { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+.est-anime .recit-etapes { position: absolute; z-index: 1; left: var(--bord); right: var(--bord); top: clamp(88px, 13svh, 128px); display: grid; gap: 0; pointer-events: none; }
+.est-anime .recit-etapes > li {
+  grid-area: 1 / 1; max-width: min(66rem, 100%); opacity: 0; transform: translateY(14px);
+}
+/* Transitions actives après la première image : sinon tous les textes s'effacent en même temps à l'arrivée */
+.est-pret .recit-etapes > li { transition: opacity 0.28s, transform 0.5s var(--ease); }
+.est-anime .recit-etapes > li.est-active { opacity: 1; transform: none; transition-delay: 0.16s; }
+.est-anime .recit-etapes > li.est-active :is(a, button) { pointer-events: auto; }
+.est-anime .recit-etapes > li[data-etape="grappe"] { max-width: min(38rem, 48vw); }
+.est-anime .recit-etapes p { text-shadow: 0 0 10px var(--paper), 0 0 3px var(--paper); }
+.est-anime .recit-etapes .button { text-shadow: none; }
+.est-anime .recit-invite {
+  display: block; position: absolute; left: var(--bord); bottom: calc(max(100svh, 520px) * 0.0425 - 0.6em); margin: 0; color: var(--sur-vin);
+  font-size: var(--fs-ui); line-height: 1.2; opacity: 0; transition: opacity 0.3s; pointer-events: none;
+}
+.est-anime[data-etape-active="grappe"] .recit-invite { opacity: 1; }
+
+.grain-bulle {
+  position: absolute; left: 0; top: 0; z-index: 2; margin: 0; padding: 6px 12px; pointer-events: none; white-space: nowrap;
+  border-radius: var(--r-s); background: var(--surface); color: var(--ink); font-size: var(--fs-ui); line-height: 1.35;
+  box-shadow: 0 0 0 1px var(--rule), 0 6px 20px rgb(44 6 23 / 0.16);
+}
+.grain-bulle strong { font-weight: 650; margin-right: 0.45em; }
+
+/* --- Les chiffres --------------------------------------------------------------------- */
+.chiffres-defile { overflow-x: auto; }
+.chiffres .data-table { min-width: 40rem; }
+.chiffres .data-table sup, .recit sup { line-height: 0; }
+.chiffres .data-table strong { font-weight: 650; }
+.provenance { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: 24px clamp(32px, 6vw, 88px); margin-top: 56px; }
+.provenance p { color: var(--ink-2); font-size: var(--fs-ui); max-width: 62ch; }
+.provenance h3 { margin-bottom: 10px; }
+
+/* --- Accueil : la grappe invite au récit ------------------------------------------------- */
+main > section.appel { padding-block: 0; }
+.appel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr); align-items: center; gap: 24px clamp(24px, 5vw, 80px); overflow: hidden; }
+.appel-texte { padding-block: clamp(56px, 8vw, 112px); }
+.appel h2 { margin-bottom: 24px; }
+.appel p { max-width: 52ch; color: var(--sur-vin-2); }
+.appel .button { margin-top: 12px; background: var(--sur-vin); border-color: var(--sur-vin); color: var(--vin-fond); }
+.appel .button:hover { background: #fff; border-color: #fff; }
+.grappe-cadre { position: relative; align-self: stretch; min-height: clamp(520px, 62vw, 760px); }
+.grappe-cadre canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: pan-y; }
+
+@media (max-width: 720px) {
+  main > section.recit { margin-top: -112px; }
+  .est-anime .recit-etapes { top: 128px; }
+  .est-anime .recit-etapes > li[data-etape="grappe"] { max-width: 100%; }
+  .recit p, .recit-cles { font-size: var(--fs-ui); }
+  .recit h1 { font-size: clamp(2.3rem, 11vw, 3.2rem); }
+  .recit h2 { font-size: clamp(1.7rem, 7.6vw, 2.4rem); }
+  .recit-cles { margin-top: 8px; display: flex; gap: 4px 20px; }
+  .recit-cles span:not(.cle) { display: none; }
+  .recit-actions { margin-top: 12px; gap: 8px; }
+  .recit-actions .button { min-height: 44px; padding: 9px 16px; }
+  .appel { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .appel-texte { padding-bottom: 0; }
+  .grappe-cadre { min-height: 130vw; }
+}
