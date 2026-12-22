@@ -723,6 +723,7 @@
       lireCouleurs(); dimensionner(); changer(0, true); suivre();
       // Adresse avec ancre : après le défilement que le navigateur fait lui-même au chargement
       if (location.hash) window.addEventListener("load", () => setTimeout(() => versAncre(location.hash, true)));
+      window.addEventListener("hashchange", () => versAncre(location.hash, true));
       requestAnimationFrame(() => requestAnimationFrame(() => racine.classList.add("est-pret")));
     } else { lireCouleurs(); dimensionner(); }
     poserVin();
