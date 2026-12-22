@@ -211,14 +211,15 @@ cd millesime
 ```
 
 `deploy.sh` détecte le système, utilise Docker s'il répond et un environnement virtuel Python
-sinon, choisit un port libre, attend que `/health` réponde et ouvre le navigateur. Les options
+sinon, choisit un port libre, attend que `/health` réponde et ouvre le navigateur. Si la machine n'a
+pas de Python assez récent, il en installe un dans le dossier du projet. Les options
 `--stop`, `--logs`, `--port`, `--local`, `--public`, `--skip-fetch` et `--rebuild` couvrent
 l'exploitation courante.
 
 | Script | Rôle |
 |---|---|
 | `deploy.sh` | point d'entrée unique |
-| `scripts/data_getter.sh` | récupération des saisons avec `curl`, reprise après quota |
+| `scripts/data_getter.sh` | récupération des saisons avec `curl` ou `wget`, reprise après quota |
 | `scripts/geocode_appellations.sh` | coordonnées des communes |
 | `scripts/vendanges_beaune.sh` | dates de vendange de Beaune, à partir du supplément de l'article |
 | `scripts/install_local.sh`, `run_local.sh` | mode sans Docker |
@@ -242,6 +243,10 @@ Les scripts restent compatibles avec Bash 3.2, la version livrée par macOS. Les
 `date` BSD et GNU sont gérées, les fins de ligne LF sont imposées par `.gitattributes` pour
 Windows, et les chemins sont convertis avec `cygpath` sous Git Bash.
 
+Sous Linux, le déploiement ne demande ni `sudo`, ni Python récent, ni accès à Docker. Beaucoup de
+distributions en service ont un Python antérieur à 3.12, ou n'ont pas le module `venv` : `uv` installe
+alors Python 3.12 dans le dossier du projet, sans toucher au système.
+
 ## Organisation : GitFlow et intégration continue
 
 Chaque incrément a sa branche `feature/*` ou `fix/*`, fusionnée dans `develop` par pull request ;
@@ -250,7 +255,9 @@ request, GitHub Actions vérifie :
 
 - la qualité : `ruff`, `pytest` et ShellCheck ;
 - le déploiement Docker, par `./deploy.sh` comme le ferait un correcteur ;
-- le déploiement sans Docker sous **Ubuntu, macOS et Windows**.
+- le déploiement sans Docker sous **Ubuntu, macOS et Windows** ;
+- les trois commandes ci-dessus sur des Linux nus (**Ubuntu 22.04 et 24.04, Debian 12, Fedora**), avec un
+  compte sans droits administrateur.
 
 L'audit Lighthouse de Chrome donne 100 sur 100 en accessibilité, bonnes pratiques et
 référencement sur l'accueil, la fiche, « Six siècles », « Ma cave » et la page Méthode. Les nouvelles

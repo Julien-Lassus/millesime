@@ -33,7 +33,7 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   le skill `frontend-design` ; les palettes ont été validées avec le skill `dataviz`.
 - **Avant chaque PR** :
   - `uv run ruff format src tests && uv run ruff check src tests && uv run pytest -q` ;
-  - ShellCheck sur les scripts : `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x deploy.sh scripts/*.sh docker/entrypoint.sh`.
+  - ShellCheck sur les scripts : `docker run --rm -v "$PWD:/mnt" -w /mnt koalaman/shellcheck:stable -x deploy.sh scripts/*.sh docker/entrypoint.sh tests/*.sh`.
 - **Scripts Bash compatibles 3.2** (macOS) : pas de tableaux associatifs ni de `mapfile` ;
   `date_minus_days` de `scripts/lib.sh` gère `date` BSD comme GNU.
 - **Docker sur ce Mac** : la commande est dans `~/.docker/bin`, qui n'est pas toujours dans le
@@ -55,7 +55,8 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   - `geocode_appellations.sh` ;
   - `vendanges_beaune.sh` : régénère `config/vendanges_beaune.csv` (usage ponctuel, `deploy.sh` ne
     l'appelle pas) ;
-  - `install_local.sh` et `run_local.sh` : mode sans Docker ;
+  - `install_local.sh` et `run_local.sh` : mode sans Docker. Sans Python 3.12+ utilisable, `uv`
+    (version figée dans le script) en installe un dans `.outils/` ;
   - `build_report.sh` : génère le rapport PDF avec pandoc et tectonic, ou Chrome à défaut
     (sur ce Mac, le tectonic de Homebrew est cassé : c'est Chrome qui sert).
 - `docker/entrypoint.sh` : calcule les indicateurs depuis la copie de secours, lance le serveur
@@ -120,7 +121,9 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
 - Mesurer au survol à la vraie souris : l'ancrage de défilement du navigateur peut décaler un dessin
   quand le texte voisin change de hauteur (d'où `overflow-anchor: none` sur `.cep`).
 - `gh pr checks --watch` peut rendre un code 0 alors qu'un job est annulé : vérifier que les
-  **5 jobs** sont `SUCCESS` avant de fusionner (`gh pr view N --json statusCheckRollup`).
+  **10 jobs** sont `SUCCESS` avant de fusionner (`gh pr view N --json statusCheckRollup`).
+- Linux : le mode local ne doit jamais exiger `sudo`, `curl`, `python3-venv` ou un Python récent.
+  `tests/essai_linux.sh` le vérifie dans la CI sur Ubuntu 22.04 et 24.04, Debian 12 et Fedora.
 
 ## Suivi (mettre à jour à chaque session)
 
@@ -158,10 +161,14 @@ Guide de reprise pour Claude Code. Lire en entier avant d'agir. Tenir la section
   mobile, mouvement réduit et sans WebGL (Chrome seulement).
 - `pyproject.toml` : Hajar Sriri ajoutée aux auteurs. README, captures et rapport PDF à jour.
 
+- **Linux nu** (branche `fix/linux`) : `./deploy.sh` échouait sur Ubuntu 22.04, Debian 12 (Python trop
+  ancien) et sans `curl`. Corrigé, et rejoué dans la CI par 5 jobs « Linux nu ».
+- Historique de GitHub réécrit sans mention d'IA : tout clone antérieur au 22/12 est à refaire.
+
 ### Reste à faire, dans l'ordre
 
 1. Test du déploiement par Hajar Sriri, puis relecture du rapport PDF par Julien et Hajar. Après une
    correction de `rapport.md` : `bash scripts/build_report.sh`.
-2. Tester la refonte sous Firefox et Safari.
+2. Tester la refonte sous Firefox (Safari validé par Julien le 22/12).
 3. Tag `v1.0.0` sur `main` après la relecture.
 4. Envoi au prof : lien GitHub, README et PDF.

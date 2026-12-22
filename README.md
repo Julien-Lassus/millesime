@@ -67,13 +67,17 @@ cd millesime
 L'application s'ouvre sur **http://localhost:8000**.
 
 - Avec Docker, `deploy.sh` construit l'image et lance le conteneur.
-- Sans Docker, il crée un environnement virtuel Python et lance l'application.
+- Sans Docker, il crée un environnement virtuel Python et lance l'application. Si la machine n'a
+  pas de Python 3.12 ou plus, il en installe un dans le dossier du projet.
 - Le premier lancement télécharge l'image Python et les dépendances : comptez 1 à 3 minutes
   selon la connexion. Les suivants prennent une dizaine de secondes.
 
 Sous **Windows**, lancez ces commandes dans **Git Bash** (installé avec
 [Git for Windows](https://git-scm.com/download/win)). Si `./deploy.sh` est refusé,
 `bash deploy.sh` fonctionne toujours.
+
+Sous **Linux**, rien d'autre à préparer : ni `sudo`, ni paquet Python, ni compte dans le groupe
+`docker`. Git et une connexion internet suffisent.
 
 | Commande | Effet |
 |---|---|
@@ -93,10 +97,10 @@ Sous **Windows**, lancez ces commandes dans **Git Bash** (installé avec
 |---|---|---|
 | Git | cloner le dépôt | [git-scm.com](https://git-scm.com/downloads) |
 | Bash | lancer `deploy.sh` | natif sous macOS et Linux ; Git Bash sous Windows |
-| curl | appels API et vérification de l'application | natif sous macOS, Linux et Git Bash |
-| **Docker Desktop** *(recommandé)* | exécuter l'application dans un conteneur | [docker.com](https://www.docker.com/products/docker-desktop/) |
-| **ou Python 3.12+** | mode sans Docker | [python.org](https://www.python.org/downloads/) |
-| Internet | récupérer la dernière saison (facultatif : une copie de secours est incluse) | — |
+| curl ou wget | appels API, et Python si la machine n'en a pas | l'un des deux est présent sur macOS, Git Bash et la plupart des Linux |
+| Docker *(facultatif)* | exécuter l'application dans un conteneur | [docker.com](https://www.docker.com/products/docker-desktop/) |
+| Python 3.12+ *(facultatif)* | mode sans Docker ; installé dans `.outils/` s'il manque | [python.org](https://www.python.org/downloads/) |
+| Internet | premier lancement, puis mise à jour de la dernière saison (une copie de secours est incluse) | — |
 
 Aucune clé d'API, aucun compte et aucun secret ne sont nécessaires.
 
@@ -106,12 +110,14 @@ Aucune clé d'API, aucun compte et aucun secret ne sont nécessaires.
    est aussi cherchée dans `~/.docker/bin`, où Docker Desktop l'installe, au cas où le
    terminal a été ouvert avant l'installation.
 2. **Choisit le mode** : Docker si le démon répond, sinon environnement virtuel Python.
-   Docker installé mais pas démarré : le script le signale et passe en mode local.
+   Docker arrêté, interdit à ce compte ou en échec : le script dit pourquoi et passe en mode local.
 3. **Choisit un port libre** (8000, sinon le suivant), testé avec `/dev/tcp`, intégré à Bash.
 4. **Mode Docker** : `docker build`, puis `docker run --init` avec un volume nommé pour les
    données et une publication du port sur `127.0.0.1` seulement.
    **Mode local** : `scripts/install_local.sh` (venv + `pip install -r requirements.txt`),
-   puis `scripts/run_local.sh` en arrière-plan.
+   puis `scripts/run_local.sh` en arrière-plan. Python absent ou trop ancien, module `venv`
+   manquant (Debian, Ubuntu) : [uv](https://docs.astral.sh/uv/) installe Python 3.12 dans
+   `.outils/`, sans droits administrateur et sans rien écrire dans le système.
 5. **Attend que l'application réponde** sur `/health` (jusqu'à 150 s) et affiche les
    journaux en cas d'échec.
 6. **Ouvre le navigateur.**
@@ -211,10 +217,10 @@ millesime/
 ├── docker/entrypoint.sh         démarrage du conteneur
 ├── scripts/
 │   ├── lib.sh                   fonctions Bash communes (journaux, détection de l'OS, dates)
-│   ├── data_getter.sh           récupération des saisons via curl (--latest, --backfill)
+│   ├── data_getter.sh           récupération des saisons via curl ou wget (--latest, --backfill)
 │   ├── geocode_appellations.sh  coordonnées des communes via geo.api.gouv.fr
 │   ├── vendanges_beaune.sh      dates de vendange de Beaune (usage ponctuel)
-│   ├── install_local.sh         venv + dépendances (mode sans Docker)
+│   ├── install_local.sh         venv + dépendances, et Python s'il manque (mode sans Docker)
 │   ├── run_local.sh             lancement sans Docker
 │   └── build_report.sh          génération du rapport PDF
 ├── config/
@@ -331,6 +337,10 @@ Détail complet sur la page `/methode` de l'application.
   - `.gitattributes` force les fins de ligne LF sur les scripts, car un script en CRLF casse Bash.
   - Les chemins sont convertis avec `cygpath` pour Python.
   - Le venv est activé depuis `.venv/Scripts` ou `.venv/bin` selon le système.
+- **Linux** :
+  - Le mode local n'a besoin ni de `sudo`, ni d'un Python récent, ni du paquet `python3-venv`.
+  - L'application est vérifiée avec `/dev/tcp`, intégré à Bash ; les téléchargements passent par
+    `curl`, ou par `wget` à défaut.
 - **L'intégration continue** (GitHub Actions) vérifie à chaque push :
 
 | Job | Vérification |
@@ -338,6 +348,7 @@ Détail complet sur la page `/methode` de l'application.
 | Qualité | `ruff` (lint + format), `pytest`, ShellCheck |
 | Déploiement Docker | `./deploy.sh` sur Ubuntu, puis `/health`, l'accueil, `/vendanges` et l'API |
 | Mode local | `./deploy.sh --local` sur **Ubuntu, macOS et Windows (Git Bash)** |
+| Linux nu | `git clone` puis `./deploy.sh` avec un compte ordinaire, sur **Ubuntu 22.04 et 24.04, Debian 12, Fedora**, et avec un Docker interdit au compte (`tests/essai_linux.sh`) |
 
 ## 11. Développement
 
@@ -393,12 +404,14 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 |---|---|
 | `permission denied: ./deploy.sh` | `bash deploy.sh`, ou `chmod +x deploy.sh` |
 | `$'\r': command not found` (Windows) | le dépôt a été cloné avec conversion CRLF : `git config core.autocrlf false`, puis cloner à nouveau |
-| « Docker est installé mais pas démarré » | ouvrir Docker Desktop, attendre qu'il soit prêt, relancer |
+| « Docker est installé mais pas démarré » | l'application se lance quand même, sans Docker ; pour l'utiliser : ouvrir Docker Desktop (ou `sudo systemctl start docker` sous Linux), puis relancer |
+| « votre compte n'a pas le droit de l'utiliser » (Linux) | l'application se lance quand même, sans Docker ; pour l'utiliser : `sudo usermod -aG docker $USER`, puis rouvrir la session |
 | `docker: command not found` juste après l'installation | ouvrir un nouveau terminal (ou laisser `deploy.sh` le trouver dans `~/.docker/bin`) |
 | Port 8000 occupé | `deploy.sh` prend le suivant automatiquement, ou `--port 8080` |
 | Bandeau « copie de secours » | l'API Open-Meteo n'a pas répondu ; l'application fonctionne avec les données du dépôt |
 | `data_getter.sh` s'arrête sur « quota atteint » | quota journalier d'Open-Meteo atteint : relancer le lendemain, il reprend où il s'est arrêté |
-| Python trop ancien (mode local) | installer Python 3.12+, ou utiliser Docker |
+| Python absent ou trop ancien (mode local) | rien à faire : `deploy.sh` installe Python 3.12 dans `.outils/` |
+| Repartir de zéro (mode local) | `./deploy.sh --stop`, puis `rm -rf .venv .outils` et relancer |
 
 ## 14. Sources et licences
 
