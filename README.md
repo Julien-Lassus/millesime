@@ -120,8 +120,8 @@ lente ou injoignable ne bloque donc jamais le démarrage.
 
 | Page | Contenu |
 |---|---|
-| `/` | le millésime de l'année : **carte animée** (« le vignoble en relief »), tapisserie climatique (21 appellations × saisons depuis 1950) et classement |
-| `/appellation/{id}` | une appellation : portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
+| `/` | le millésime de l'année en une phrase, sur un vin animé : sa surface suit la chaleur depuis 1950, chaque goutte est une saison. Puis le **classement** (filtre par région, tri), la **carte en relief** (« le vignoble en relief ») et la tapisserie climatique (21 appellations × saisons depuis 1950) |
+| `/appellation/{id}` | une appellation : étiquette du millésime, score en cascade (points gagnés ou perdus par facteur), navigation d'une année à l'autre, portrait (cépages, sols, carte de situation), saison jour par jour, score expliqué, millésimes voisins, chaleur de chaque saison, indicateurs comparés à la normale, courbe de chaleur cumulée |
 | `/cave` | « Ma cave en primeur » : répartir un budget fictif, avec export CSV (sélection gardée dans le navigateur) |
 | `/methode` | indicateurs, formule du score, validation sur les millésimes connus, limites |
 | `/docs` | documentation interactive de l'API (générée par FastAPI) |
@@ -203,7 +203,9 @@ millesime/
 │   ├── settings.py              configuration par variables d'environnement
 │   ├── etl/                     extract.py, transform.py, pipeline.py
 │   ├── analytics/               score.py, analogues.py, backtest.py
-│   └── web/                     app.py, routes_api.py, routes_pages.py, templates/, static/
+│   └── web/                     app.py, routes_api.py, routes_pages.py, data.py, templates/
+│       └── static/              css/ (socle + une feuille par page), js/ (vin.js : vin animé
+│                                en WebGL ; carte.js, cave.js, fiche.js…), img/, vendor/
 ├── data/snapshot/daily.csv.gz   copie de secours (versionnée)
 ├── tests/                       tests pytest (aucun appel réseau)
 ├── docs/rapport/, docs/img/     rapport (Markdown → PDF) et captures d'écran
@@ -328,7 +330,9 @@ Après un changement de dépendances : `uv export --no-dev --no-hashes --no-emit
 - **Branches** : `main` (production, protégée : passage obligatoire par une pull request),
   `develop` (intégration) et une branche `feature/*` ou `fix/*` par incrément. Chaque
   incrément est fusionné dans `develop` par pull request, avec la CI au vert ; `develop` est
-  fusionnée dans `main` à chaque version.
+  fusionnée dans `main` à chaque version. Les branches fusionnées sont ensuite supprimées :
+  leur travail reste lisible dans les
+  [pull requests fusionnées](https://github.com/Julien-Lassus/millesime/pulls?q=is%3Apr+is%3Amerged).
 - **Persona** : Claire, acheteuse dans un réseau de cavistes, qui répartit son budget de
   primeurs en avril.
 - **User stories** (MVP) :
