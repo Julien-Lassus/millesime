@@ -81,6 +81,20 @@ find_docker() {
 
 docker_running() { docker info >/dev/null 2>&1; }
 
+# Pourquoi Docker ne répond-il pas ? Sous Linux, c'est souvent le compte qui n'est pas dans le
+# groupe « docker ». On ne demande pas de mot de passe sudo : le mode local n'en a pas besoin.
+explain_docker_failure() {
+    local message; message="$(docker info 2>&1 || true)"
+    if grep -qi "permission denied" <<<"$message"; then
+        log_warn "Docker est installé mais votre compte n'a pas le droit de l'utiliser (pour l'autoriser : sudo usermod -aG docker \$USER, puis rouvrir la session)."
+    elif [[ "$(detect_os)" == "linux" ]]; then
+        log_warn "Docker est installé mais pas démarré (sudo systemctl start docker)."
+    else
+        log_warn "Docker est installé mais pas démarré (lancez Docker Desktop)."
+    fi
+    log_info "Passage en mode local (environnement virtuel Python)."
+}
+
 # Le conteneur existe-t-il (même arrêté) ? Pas de pipe vers grep -q : avec pipefail,
 # grep qui s'arrête au premier résultat peut faire échouer `docker ps` (SIGPIPE).
 container_exists() {
@@ -109,10 +123,23 @@ choose_port() {
     die "Aucun port libre entre $wanted et $(( wanted + 19 )). Utilisez --port."
 }
 
+# Réponse de l'application, lue avec /dev/tcp : ni curl ni wget à installer, et un proxy
+# d'entreprise (variable http_proxy) ne peut pas détourner la requête.
+app_health() {
+    (
+        exec 3<>"/dev/tcp/127.0.0.1/$PORT" || exit 1
+        printf 'GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+        line=""
+        while IFS= read -r -t 3 line <&3 || [[ -n "$line" ]]; do
+            printf '%s\n' "$line"; line=""
+        done
+    ) 2>/dev/null || true
+}
+
 wait_for_health() {
-    local url="http://127.0.0.1:$PORT/health" waited=0
-    log_info "Attente de l'application (jusqu'à ${HEALTH_TIMEOUT} s) : $url"
-    until curl -fsS --max-time 3 "$url" >/dev/null 2>&1; do
+    local waited=0
+    log_info "Attente de l'application (jusqu'à ${HEALTH_TIMEOUT} s) : http://127.0.0.1:$PORT/health"
+    until [[ "$(app_health)" == *'"status":"ok"'* ]]; do
         if [[ "$MODE" == "docker" ]] && [[ "$(docker inspect -f '{{.State.Running}}' "$APP_NAME" 2>/dev/null)" != "true" ]]; then
             docker logs --tail 30 "$APP_NAME" 2>&1 || true
             die "Le conteneur s'est arrêté au démarrage (journaux ci-dessus)."
@@ -131,7 +158,14 @@ open_browser() {
     (( OPEN_BROWSER )) || return 0
     case "$(detect_os)" in
         macos)   open "$url" >/dev/null 2>&1 || true ;;
-        linux)   command -v xdg-open >/dev/null 2>&1 && xdg-open "$url" >/dev/null 2>&1 || true ;;
+        linux)
+            # En arrière-plan : xdg-open peut attendre la fermeture du navigateur. Sans écran
+            # (serveur, SSH), il ouvrirait un navigateur en mode texte dans ce terminal.
+            if [[ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]] && command -v xdg-open >/dev/null 2>&1; then
+                (xdg-open "$url" >/dev/null 2>&1 &)
+            elif command -v explorer.exe >/dev/null 2>&1; then   # Linux dans Windows (WSL)
+                explorer.exe "$url" >/dev/null 2>&1 || true
+            fi ;;
         windows) cmd.exe /c start "" "$url" >/dev/null 2>&1 || true ;;
     esac
 }
@@ -176,14 +210,13 @@ fi
 # --- Choix du mode -----------------------------------------------------------
 log_step "Millésime : déploiement"
 log_info "Système : $(detect_os) ($(uname -m))"
-require_cmd curl "Installez curl : https://curl.se/download.html"
 
 if [[ "$MODE" == "auto" ]]; then
     if find_docker; then
         if docker_running; then
             MODE="docker"
         else
-            log_warn "Docker est installé mais pas démarré (lancez Docker Desktop). Passage en mode local."
+            explain_docker_failure
             MODE="local"
         fi
     else
@@ -203,14 +236,12 @@ CURRENT_STEP="choix du port"
 choose_port
 
 # --- Mode Docker ----------------------------------------------------------------
-if [[ "$MODE" == "docker" ]]; then
-    CURRENT_STEP="construction de l'image Docker"
+deploy_docker() {
     log_step "Construction de l'image $IMAGE"
-    build_args=(-t "$IMAGE")
+    local build_args=(-t "$IMAGE")
     (( REBUILD )) && build_args+=(--no-cache)
-    docker build "${build_args[@]}" "$ROOT"
+    docker build "${build_args[@]}" "$ROOT" || return 1
 
-    CURRENT_STEP="lancement du conteneur"
     log_step "Lancement du conteneur $APP_NAME"
     # --init : un mini-init (tini) relaie les signaux et récupère les processus terminés
     docker run -d --init \
@@ -219,10 +250,20 @@ if [[ "$MODE" == "docker" ]]; then
         -v "$VOLUME:/app/data/raw" \
         -e "SKIP_FETCH=$SKIP_FETCH" \
         --restart unless-stopped \
-        "$IMAGE" >/dev/null
+        "$IMAGE" >/dev/null || return 1
+}
+
+if [[ "$MODE" == "docker" ]]; then
+    CURRENT_STEP="déploiement avec Docker"
+    if ! deploy_docker; then
+        log_warn "Docker n'a pas pu construire ou lancer l'application : passage en mode local."
+        docker rm -f "$APP_NAME" >/dev/null 2>&1 || true
+        MODE="local"
+    fi
+fi
 
 # --- Mode local (sans Docker) --------------------------------------------------------
-else
+if [[ "$MODE" == "local" ]]; then
     CURRENT_STEP="installation de l'environnement virtuel"
     bash "$ROOT/scripts/install_local.sh"
 
@@ -239,7 +280,7 @@ CURRENT_STEP="vérification de l'application"
 wait_for_health
 
 URL="http://localhost:$PORT"
-SOURCE="$(curl -fsS "http://127.0.0.1:$PORT/health" | sed -n 's/.*"source":"\([^"]*\)".*/\1/p')"
+SOURCE="$(app_health | sed -n 's/.*"source":"\([^"]*\)".*/\1/p')"
 echo
 log_ok "${C_BOLD}Millésime est en ligne : $URL${C_RESET}"
 log_info "API documentée : $URL/docs"

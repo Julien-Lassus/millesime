@@ -21,7 +21,7 @@ jobs:
       - name: Tests
         run: uv run pytest -q
       - name: ShellCheck
-        run: shellcheck -x deploy.sh scripts/*.sh docker/entrypoint.sh
+        run: shellcheck -x deploy.sh scripts/*.sh docker/entrypoint.sh tests/*.sh
 
   docker:
     name: Déploiement Docker (./deploy.sh)
@@ -30,9 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Déploiement, comme le ferait le correcteur
-        run: ./deploy.sh --no-browser
+        # umask 077 : le réglage strict de certains serveurs Linux
+        run: |
+          (umask 077 && git clone -q . /tmp/millesime)
+          cd /tmp/millesime && ./deploy.sh --no-browser
       - name: L'application répond
         run: |
+          test "$(docker inspect -f '{{.State.Running}}' millesime)" = true   # et pas le mode local de repli
           curl -fsS http://127.0.0.1:8000/health
           curl -fsS http://127.0.0.1:8000/ | grep -q "Le classement"
           curl -fsS http://127.0.0.1:8000/api/millesimes/2026 > /dev/null
@@ -72,3 +76,40 @@ jobs:
         run: cat logs/millesime.log || true
       - name: Arrêt
         run: ./deploy.sh --stop
+
+  linux:
+    # Les trois commandes du README sur des Linux nus, avec un compte sans privilèges.
+    name: Linux nu (${{ matrix.cas }})
+    needs: qualite
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cas: Ubuntu 24.04 sans venv ni curl
+            image: ubuntu:24.04
+            paquets: git ca-certificates python3 wget
+          - cas: Ubuntu 22.04, Python 3.10
+            image: ubuntu:22.04
+            paquets: git ca-certificates python3 curl
+          - cas: Debian 12, Python 3.11
+            image: debian:12
+            paquets: git ca-certificates python3 curl
+          - cas: Fedora
+            image: fedora:latest
+            paquets: git util-linux
+          - cas: Docker refusé au compte
+            image: ""
+            paquets: ""
+    steps:
+      - uses: actions/checkout@v5
+      - name: Cloner et déployer
+        run: |
+          sudo cp -r "$GITHUB_WORKSPACE" /srv/depot
+          if [ -n "${{ matrix.image }}" ]; then
+            docker run --rm --init -v /srv/depot:/srv/depot "${{ matrix.image }}" \
+              bash /srv/depot/tests/essai_linux.sh /srv/depot ${{ matrix.paquets }}
+          else
+            sudo env -u CI bash /srv/depot/tests/essai_linux.sh /srv/depot
+          fi
