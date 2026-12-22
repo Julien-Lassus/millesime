@@ -35,6 +35,10 @@ class Settings:
         return self.config_dir / "appellations_portraits.csv"
 
     @property
+    def harvests_file(self) -> Path:
+        return self.config_dir / "vendanges_beaune.csv"
+
+    @property
     def daily_file(self) -> Path:
         return self.processed_dir / "daily.csv.gz"
 
