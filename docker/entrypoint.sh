@@ -28,7 +28,7 @@ refresh_from_api() {
 log_step "Calcul des indicateurs (copie de secours)"
 if [[ "${SKIP_FETCH:-0}" == "1" ]]; then
     log_warn "SKIP_FETCH=1 : pas d'appel à l'API Open-Meteo"
-    python -m millesime.etl --fetch-status failed
+    python -m millesime.etl --fetch-status skipped
 else
     python -m millesime.etl --fetch-status pending
     # Double fork : le processus de mise à jour est rattaché à l'init du conteneur
