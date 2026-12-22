@@ -97,7 +97,7 @@ jobs:
             paquets: git ca-certificates python3 curl
           - cas: Fedora
             image: fedora:latest
-            paquets: git
+            paquets: git util-linux
           - cas: Docker refusé au compte
             image: ""
             paquets: ""
