@@ -7,7 +7,8 @@
 # Image de base multi-architecture (amd64 et arm64) : fonctionne sur PC Intel/AMD,
 # Mac Apple Silicon et serveurs Linux. (Utiliser plutôt ./deploy.sh, qui fait tout.)
 # =============================================================================
-FROM python:3.12-slim
+# Nom complet : Podman, livré par Fedora sous le nom « docker », ne devine pas le registre.
+FROM docker.io/library/python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -39,9 +40,11 @@ COPY src/ src/
 COPY data/snapshot/ data/snapshot/
 
 # Code et copie de secours en lecture seule pour l'application ; seuls data/raw (volume)
-# et data/processed sont modifiables par l'utilisateur millesime.
+# et data/processed sont modifiables par l'utilisateur millesime. a+rX : un dépôt cloné avec
+# un umask strict (077, courant sur les serveurs Linux) resterait sinon illisible pour lui.
 RUN mkdir -p data/raw data/processed \
     && chown -R millesime:millesime data/raw data/processed \
+    && chmod -R a+rX config scripts docker src data/snapshot \
     && chmod 755 scripts/*.sh docker/entrypoint.sh
 
 USER millesime
