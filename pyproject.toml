@@ -4,7 +4,8 @@ version = "0.1.0"
 description = "Millésime : juger un millésime avant les critiques, à partir de la météo de la saison et de 75 ans d'historique."
 readme = "README.md"
 authors = [
-    { name = "Julien Lassus", email = "j.lassus.92@gmail.com" }
+    { name = "Julien Lassus", email = "j.lassus.92@gmail.com" },
+    { name = "Hajar Sriri", email = "hajarsriri1@hotmail.com" },
 ]
 requires-python = ">=3.12"
 dependencies = [

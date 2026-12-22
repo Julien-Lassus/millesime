@@ -4,7 +4,7 @@
 .hero-text { max-width: min(72rem, 64vw); }
 .hero-titre {
   font-family: var(--font-display); font-variation-settings: "opsz" 96; font-weight: 500;
-  font-size: clamp(2.6rem, min(5.4vw, 14svh - 45px), 5.75rem); line-height: 0.98; letter-spacing: -0.035em; text-wrap: balance;
+  font-size: clamp(2.6rem, min(5.4vw, 14svh - 45px), 5.75rem); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance;
 }
 .hero-suite { margin: 20px 0 0; font-size: var(--fs-lede); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; margin: 22px 0 0; }
