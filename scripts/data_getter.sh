@@ -58,7 +58,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 [[ -n "$MODE" ]] || { usage; die "Préciser --latest ou --backfill"; }
-require_cmd curl
+command -v curl >/dev/null 2>&1 || require_cmd wget "Installez curl ou wget."
 [[ -f "$CSV" ]] || die "Fichier introuvable : $CSV"
 
 if [[ "$MODE" == "latest" ]]; then
@@ -96,8 +96,7 @@ fetch_season() {
     url="${url}&daily=${DAILY_VARS}&models=${OPEN_METEO_MODEL}&timezone=Europe%2FParis"
 
     tmp="$(mktemp)"
-    if ! http_code="$(curl -sS --connect-timeout 10 --max-time 30 --retry 1 --retry-delay 3 \
-                          -o "$tmp" -w '%{http_code}' "$url")"; then
+    if ! http_code="$(http_download "$url" "$tmp")"; then
         rm -f "$tmp"
         return 3
     fi

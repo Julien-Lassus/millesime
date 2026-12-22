@@ -43,6 +43,26 @@ require_cmd() {
     fi
 }
 
+# Télécharge une URL dans un fichier et affiche le code HTTP ; échoue si le réseau ne répond pas.
+# curl, ou wget à défaut : Ubuntu Desktop et Debian n'installent que wget.
+# Usage : code="$(http_download "$url" "$fichier")" || echo "réseau injoignable"
+http_download() {
+    local url="$1" out="$2" headers code
+    if command -v curl >/dev/null 2>&1; then
+        curl -sSL --connect-timeout 10 --max-time 30 --retry 1 --retry-delay 3 \
+             -o "$out" -w '%{http_code}' "$url"
+    elif command -v wget >/dev/null 2>&1; then
+        # wget rend un code d'erreur pour un HTTP 4xx : on lit plutôt le dernier statut reçu
+        headers="$(LC_ALL=C wget -S --content-on-error --timeout=30 --tries=2 -O "$out" "$url" 2>&1)" || true
+        code="$(sed -n 's|^ *HTTP/[0-9.]* \([0-9][0-9]*\).*|\1|p' <<<"$headers" | tail -n 1)"
+        [[ -n "$code" ]] || return 1
+        printf '%s' "$code"
+    else
+        log_error "Ni curl ni wget sur cette machine : aucun téléchargement possible"
+        return 1
+    fi
+}
+
 # Renvoie : macos | linux | windows | unknown
 detect_os() {
     case "$(uname -s)" in
