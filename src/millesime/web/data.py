@@ -20,9 +20,10 @@ import pandas as pd
 from millesime.analytics.analogues import find_analogues
 from millesime.analytics.backtest import compared_appellations, evaluate
 from millesime.analytics.score import COMPOSANTES, VERDICTS
+from millesime.analytics.vendanges import analyser
 from millesime.etl import pipeline
 from millesime.etl.extract import load_appellations
-from millesime.etl.transform import INDICATEURS, cumulative_heat
+from millesime.etl.transform import INDICATEURS, SEASON_DAYS, cumulative_heat
 from millesime.settings import Settings
 
 logger = logging.getLogger(__name__)
@@ -67,6 +68,7 @@ class DataStore:
     references: pd.DataFrame
     portraits: pd.DataFrame
     status_mtime: float = 0.0
+    harvests: dict | None = None  # six siècles de vendanges à Beaune, calculé au chargement
 
     # ------------------------------------------------------------------ chargement
     @classmethod
@@ -93,6 +95,11 @@ class DataStore:
             if settings.portraits_file.exists()
             else pd.DataFrame(columns=["id"])
         )
+        harvests = (
+            analyser(pd.read_csv(settings.harvests_file), daily)
+            if settings.harvests_file.exists()
+            else None
+        )
         logger.info(
             "Données chargées : %d appellations, %d saisons (%s)",
             len(appellations),
@@ -100,7 +107,7 @@ class DataStore:
             status.get("source"),
         )
         mtime = settings.status_file.stat().st_mtime if settings.status_file.exists() else 0.0
-        return cls(appellations, indicators, daily, status, references, portraits, mtime)
+        return cls(appellations, indicators, daily, status, references, portraits, mtime, harvests)
 
     def is_stale(self, settings: Settings) -> bool:
         """Vrai si le pipeline a produit de nouvelles données depuis le chargement."""
@@ -372,6 +379,35 @@ class DataStore:
                 "n_saisons": int(ref["annee"].nunique()),
             }
         return _clean({"courbes": curves, "normale": envelope})
+
+    def rings(self, app_id: str) -> dict:
+        """Les cernes du cep : l'écart de température de chaque jour, saison après saison.
+
+        L'écart est celui de la température maximale à la moyenne 1991-2020 du même jour (lissée
+        sur 31 jours), en moyenne glissante sur 15 jours. Il est exprimé en dixièmes de degré :
+        un tableau de 183 entiers par saison, du 1er avril au 30 septembre.
+        """
+        self._meta(app_id)
+        d = self.daily[
+            (self.daily["appellation"] == app_id) & self.daily["date"].dt.month.between(4, 9)
+        ]
+        annee = d["date"].dt.year
+        rang = (d["date"] - pd.to_datetime(annee.astype(str) + "-04-01")).dt.days
+        table = d.pivot_table(
+            index=rang.rename("jour"), columns=annee.rename("annee"), values="tmax"
+        )
+        table = table.reindex(range(SEASON_DAYS))
+        ref = table.loc[:, [a for a in table.columns if 1991 <= a <= 2020]]
+        normale = (ref if ref.shape[1] else table).mean(axis=1)
+        normale = normale.rolling(31, center=True, min_periods=16).mean()
+        ecart = table.sub(normale, axis=0).rolling(15, center=True, min_periods=1).mean()
+        ecart = (ecart.where(table.notna()) * 10).round()
+        return {
+            "annees": [int(a) for a in ecart.columns],
+            "ecarts": [
+                [None if math.isnan(v) else int(v) for v in ecart[a]] for a in ecart.columns
+            ],
+        }
 
     def calendar(self, app_id: str, annee: int) -> list[dict]:
         """La saison jour par jour : un bloc par mois, d'avril à septembre.
