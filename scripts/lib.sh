@@ -49,7 +49,9 @@ require_cmd() {
 http_download() {
     local url="$1" out="$2" headers code
     if command -v curl >/dev/null 2>&1; then
-        curl -sSL --connect-timeout 10 --max-time 30 --retry 1 --retry-delay 3 \
+        # --retry-max-time : une API saturée répond « Retry-After: 600 », et curl attendrait
+        # ces dix minutes malgré --max-time, qui ne borne que chaque essai
+        curl -sSL --connect-timeout 10 --max-time 30 --retry 1 --retry-delay 3 --retry-max-time 30 \
              -o "$out" -w '%{http_code}' "$url"
     elif command -v wget >/dev/null 2>&1; then
         # wget rend un code d'erreur pour un HTTP 4xx : on lit plutôt le dernier statut reçu

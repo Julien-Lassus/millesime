@@ -82,6 +82,7 @@ jobs:
     name: Linux nu (${{ matrix.cas }})
     needs: qualite
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     strategy:
       fail-fast: false
       matrix:

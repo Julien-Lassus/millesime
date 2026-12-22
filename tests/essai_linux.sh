@@ -44,7 +44,8 @@ su correcteur -s /bin/bash -c "
     grep -q 'Le classement' <<<\"\$(page /)\"
     grep -q 'Six siècles' <<<\"\$(page /vendanges)\"
     echo '--- mise à jour depuis l’API, une appellation'
-    bash scripts/data_getter.sh --latest --only bandol
+    # code 2 : quota d'Open-Meteo atteint (adresse partagée de la CI), la réponse a bien été lue
+    bash scripts/data_getter.sh --latest --only bandol || [[ \$? -eq 2 ]]
     ./deploy.sh --stop
     echo '--- seconde fois : relance immédiate'
     ./deploy.sh --skip-fetch
